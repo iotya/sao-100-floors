@@ -8,6 +8,7 @@ strata_act: 9
 steel_visibility_percent: 90
 human_curator: "@iotya"
 ai_assisted: true
+human_reviewed: false
 ai_role: "依層主在認領 Issue #625 寫下的五感描述起草；氣壓、溫度、風速、摩擦係數等數值為 AI 提案"
 
 physics:
