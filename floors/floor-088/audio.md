@@ -18,11 +18,11 @@ human_reviewed: false
 ## 1. 主城主題曲（Town Theme）：懸臺門前町
 
 - **情緒關鍵詞**：坡道上的日常、冷空氣裡的暖燈、安靜而有人氣
-- **BPM / 拍號 / 調性**：84 BPM · 4/4 拍 · D 小調五聲（D–E♭–G–A–B♭）
+- **BPM / 拍號 / 調性**：84 BPM · 4/4 拍 · D 都節音階（D–E♭–G–A–B♭）
 - **主奏樂器**：箏主奏、篠笛對旋律、三味線撥奏伴奏、木魚輕拍、低音提琴鋪底
 - **結構與循環點（Loop）**：40 小節，約 1:54 無縫循環
 - **聲景搭配**：遠處梵鐘由環境音層播放，不寫進樂譜；樂曲在每 8 小節的尾拍留一拍空白給鐘聲
-- **AI / 編曲參考 Prompt**：`Original quiet hillside temple-town theme, koto lead, shinobue counter-melody, plucked shamisen, soft wooden fish percussion, upright bass pad, D minor pentatonic, cold clear air with warm lantern light, 84 BPM, 4/4, loopable, sparse arrangement with rests`
+- **AI / 編曲參考 Prompt**：`Original quiet hillside temple-town theme, koto lead, shinobue counter-melody, plucked shamisen, soft wooden fish percussion, upright bass pad, D miyako-bushi scale (D, E-flat, G, A, B-flat), cold clear air with warm lantern light, 84 BPM, 4/4, loopable, sparse arrangement with rests`
 
 ## 2. 野外與迷宮氛圍（Field & Labyrinth）
 
