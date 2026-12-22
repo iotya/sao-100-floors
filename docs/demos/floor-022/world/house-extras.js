@@ -1,4 +1,4 @@
-// What leans on, stands by or hangs from each house: firewood, barrels, creels, nets, timber, the blank hut sign.
+// What leans on, stands by or hangs from each house: firewood, barrels, creels, nets, timber, the registry hut's ledger board (a picture, no words).
 import { PALETTE } from '../logic/palette.js';
 import { HOUSE } from '../logic/floor-data.js';
 import { lerp } from '../logic/noise.js';

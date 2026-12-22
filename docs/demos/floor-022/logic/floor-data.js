@@ -63,7 +63,8 @@ export const HOUSE = {
   wall: 2.6, log: 0.28, foundation: 0.5, eave: 0.7, porch: 1.5, corner: 0.3,
   door: { w: 0.95, h: 2.0 }, window: { w: 0.9, h: 1.0, sill: 0.85 }, chimney: { size: 0.9, above: 0.8 },
 };
-// @bruceko's registry hut: exterior only. The sign stays blank until the keeper and @bruceko decide (question 9).
+// @bruceko's registry hut: exterior only. The board over the door shows a burnt-in open ledger and no words;
+// the wording waits for the keeper and @bruceko (question 9).
 export const REGISTRY_HUT = { position: { x: 38, y: -8, z: 0.9 }, size: [4.5, 5.5], door: 0, signText: '' };
 
 // Seats. eye = seated eye height above z.

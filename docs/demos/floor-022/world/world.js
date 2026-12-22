@@ -19,6 +19,7 @@ import { createSmoke } from './smoke.js';
 import { createRim } from './rim.js';
 import { createGate } from './gate.js';
 import { createShadowProxy } from './shadow-proxy.js';
+import { release } from './release.js';
 import { FLAGS, HOUSE } from '../logic/floor-data.js';
 
 const mixBy = (table, w) => w.dawn * table.dawn + w.day * table.day + w.dusk * table.dusk + w.night * (table.night ?? table.dusk);
@@ -33,7 +34,7 @@ export function createWorld({ quality, anisotropy = 4 }) {
   scene.add(terrain.group, forest.group, under.group, decks.group, houses.group, props.group, lake.mesh, lights.group, smoke.mesh, rim, gate.group, createShadowProxy()); if (stream) scene.add(stream.mesh);
   scene.traverse(o => { o.updateMatrix(); if (o !== sun && o !== sun.target && !o.isInstancedMesh) o.matrixAutoUpdate = true; });
   const tops = [...trees, ...outer, ...far].map(t => ({ x: t.x, y: t.y, top: t.z + t.h * 0.94, w: t.h * 0.13 })).concat(ALL_HOUSES.map(h => ({ x: h.x, y: h.y, top: h.floorZ + HOUSE.wall + roofRise(h), w: 3.5 })));
-  let sky = null, skylineAt = null, calm = 1; const focus = new T.Vector3(), v = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), key = new T.Color(), lastSun = new T.Vector3(), lastFocus = new T.Vector3(1e9, 0, 0);
+  let sky = null, skyCube = () => null, skylineAt = null, calm = 1; const focus = new T.Vector3(), v = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), key = new T.Color(), lastSun = new T.Vector3(), lastFocus = new T.Vector3(1e9, 0, 0);
   const viewOf = camera => { camera.getWorldDirection(v); const flat = Math.hypot(v.x, v.z), half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect); const wide = flat > 0.8 ? half / flat + 0.12 : Math.PI; return { x: camera.position.x, z: camera.position.z, fx: flat > 1e-4 ? v.x / flat : 0, fz: flat > 1e-4 ? v.z / flat : -1, cos: wide >= Math.PI / 2 ? -1 : Math.cos(wide) }; };
 
   function placeSun(player, view) {
@@ -49,7 +50,8 @@ export function createWorld({ quality, anisotropy = 4 }) {
 
   return {
     scene, sun, hemi, mats, trees, terrain, forest, under, decks, houses, props, lake, stream, lights, smoke, rim, gate, viewOf,
-    setSky(s) { sky = s; },
+    /** cube(): the sky picture the lake reflects, or null while there is none. */
+    setSky(s, cube) { sky = s; skyCube = cube; },
     setCalm(v2) { calm = v2; mats.shared.uSway.value = LOOK.tree.sway * v2; },
     /** t: seconds of wind and water. player: { x, y, z } local. hour: clock. */
     update(dt, t, { camera, player, hour }) {
@@ -62,7 +64,7 @@ export function createWorld({ quality, anisotropy = 4 }) {
         const L = sky.lighting; sky.applyLighting({ sun, hemi, fog: scene.fog, scene, distance: 260, target: focus });
         sun.intensity *= mixBy(LOOK.sun, w); hemi.intensity *= mixBy(LOOK.hemi, w); scene.environmentIntensity = mixBy(LOOK.env, w);
         sunUp = Math.max(0, L.keyDir.y); key.copy(L.keyColor).multiplyScalar(sun.intensity); U.uSunDir.value.copy(L.keyDir); U.uSunColor.value.copy(key).multiplyScalar(0.32);
-        const u = lake.uniforms; u.uSkyCube.value = sky.envCube?.texture ?? null; u.uHasCube.value = sky.envCube ? 1 : 0;
+        const u = lake.uniforms; u.uSkyCube.value = skyCube(); u.uHasCube.value = u.uSkyCube.value ? 1 : 0;
         u.uSunTint.value.copy(L.keyColor); u.uSunPower.value = L.isMoon ? 0 : LOOK.water.glitter * sun.intensity * 2.2; u.uDomeShade.value = LOOK.water.domeShadow * w.day; u.uCalm.value = (LOOK.water.calm + (LOOK.water.gusty - LOOK.water.calm) * gust) * (0.6 + 0.4 * calm);
         // light inside the water: sky from above plus the share of sun that enters
         u.uBodyLight.value.copy(L.hemiSky).multiplyScalar(0.34).add(v2color.copy(key).multiplyScalar(0.075 * Math.sqrt(sunUp)));
@@ -77,7 +79,11 @@ export function createWorld({ quality, anisotropy = 4 }) {
     },
     /** Objects the lake mirror leaves out. */
     mirrorHidden(skyGroup) { return [lake.mesh, terrain.far, terrain.near, under.group, lights.patch, decks.group.getObjectByName('deck-frame'), stream?.mesh, skyGroup].filter(Boolean); },
-    dispose() { scene.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); mats.dispose(); lake.water.dispose(); lake.skyline.dispose(); rim.material.map.dispose(); },
+    /** The sky's cube, light and meshes belong to the sky, the mirror picture to the frame: both are let go here, not disposed. */
+    dispose() {
+      lake.uniforms.uSkyCube.value = null; lake.uniforms.uMirror.value = lake.blank; scene.environment = null;
+      gate.dispose(); release(scene, sky?.group); mats.dispose(); terrain.splat.dispose(); // the last two sit in compiled shaders, where release() cannot see them
+    },
   };
 }
 const v2color = new T.Color();

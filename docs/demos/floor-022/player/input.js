@@ -1,7 +1,9 @@
 // Keyboard, mouse, touch. Produces { forward, strafe, run } and look deltas; ignores keys while typing.
 const MOVE = { KeyW: [1, 0], KeyS: [-1, 0], KeyD: [0, 1], KeyA: [0, -1] };
 const TURN = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
-const typing = el => Boolean(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)));
+const NOT_TEXT = /^(radio|checkbox|range|button|submit|reset|color|file|image)$/; // inputs that take no letters
+/** True while keys are letters for a text field. */
+export const typing = el => Boolean(el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !NOT_TEXT.test(el.type))));
 const STICK = 52; // px from the centre to full speed
 
 /**
@@ -16,7 +18,7 @@ export function createInput({ canvas, stick, knob, enabled, sensitivity, on }) {
   const turn = (dx, dy, k) => { look.yaw += dx * k * sensitivity(); look.pitch -= dy * k * sensitivity(); };
 
   listen(window, 'keydown', e => {
-    if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || (typing(e.target) && e.code !== 'Escape')) return; // Escape always reaches the menu
     if ((e.code === 'Escape' || e.code === 'KeyM') && !e.repeat) { if (on.menu(e.code)) e.preventDefault(); return; }
     if (!enabled()) return;
     if (MOVE[e.code] || TURN[e.code] || e.code.startsWith('Shift')) { keys.add(e.code); if (TURN[e.code]) e.preventDefault(); return; }

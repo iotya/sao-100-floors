@@ -106,11 +106,11 @@ export function netSpots() {
   return out;
 }
 
-/** Lettered board. Needs a canvas; without one (tests) the plain board is still there. */
-function signTexture(text, sub) {
+/** Lettered board, one line. Needs a canvas; without one (tests) the plain board is still there. */
+function signTexture(text) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const x = c.getContext('2d');
-  x.clearRect(0, 0, 512, 160); x.fillStyle = 'rgba(38,28,20,0.92)'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '600 74px "Noto Serif TC","Songti TC","PMingLiU",serif'; x.fillText(text, 236, 66); x.font = '500 30px Georgia,serif'; x.fillText(sub, 236, 124);
+  x.clearRect(0, 0, 512, 160); x.fillStyle = 'rgba(38,28,20,0.92)'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '600 76px "Noto Serif TC","Songti TC","PMingLiU",serif'; x.fillText(text, 256, 84, 480);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
@@ -121,7 +121,7 @@ export function createProps(mats) {
   const s = gateSign(), v = s.along, f = s.face; b.frame(null); b.set({ layer: LAYER.plank, color: scaleRgb(P('plankNew'), 0.85), ao: 1 }); // finger board pointing on along the boardwalk
   b.box([s.x + f[0] * 0.07, s.y + f[1] * 0.07, s.z], [v[0] * -0.46, v[1] * -0.46, 0], [0, 0, 0.15], [f[0] * 0.016, f[1] * 0.016, 0], { chamfer: 0.006 });
   const mesh = new T.Mesh(b.build('props'), mats.structure); mesh.name = 'props'; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
-  const letters = signTexture('森林之家 K4  →', 'Forest House K4');
+  const letters = signTexture('森林之家 K4  →');
   if (letters) { const m = new T.Mesh(new T.PlaneGeometry(0.88, 0.275), new T.MeshStandardMaterial({ map: letters, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'sign-letters'; m.position.set(s.x + f[0] * 0.09, s.z, -(s.y + f[1] * 0.09)); m.rotation.y = Math.atan2(f[0], -f[1]); group.add(m); }
   const boatGeo = boatGeometry(), boats = BOATS.map(o => { const m = new T.Mesh(boatGeo, mats.structure), g = new T.Group(); m.castShadow = m.receiveShadow = true; m.name = o.id; g.add(m); g.position.set(o.x, -0.12, -o.y); g.rotation.order = 'YXZ'; g.userData = { ...o, yaw: Math.PI / 2 - o.bearing * Math.PI / 180 }; g.rotation.y = g.userData.yaw; group.add(g); return g; });
   const nets = netSpots().map((q, i) => { const m = new T.Mesh(netGeometry(q.w, q.d), mats.net); m.position.set(q.x, q.z, -q.y); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(q.uy, q.ux); m.name = `net${i}`; group.add(m); return m; });

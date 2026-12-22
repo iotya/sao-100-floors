@@ -20,6 +20,7 @@ button { cursor: pointer; }
 #hud { position: fixed; inset: 0; pointer-events: none; transition: opacity 1.6s; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
 #hud.hidden { visibility: hidden; }
 #hud.calm { opacity: 0; }
+#hud.calm:has(:focus-visible) { opacity: 1; }
 #prompt, #scent, #edge { position: absolute; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity .25s; text-align: center; }
 #prompt.on, #scent.on, #edge.on { opacity: 1; }
 #prompt { bottom: 21%; display: flex; align-items: center; gap: .6em; padding: .3em .9em .3em .4em; border-radius: 3px; background: var(--deep-55); }
@@ -36,11 +37,14 @@ kbd { min-width: 1.8em; padding: 0 .4em; border: 1px solid var(--lamp); border-r
   #knob { position: absolute; inset: 36px; border-radius: 50%; background: rgba(240, 235, 225, .5); }
   #act.on { display: block; position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: max(60px, env(safe-area-inset-bottom)); min-width: 88px; min-height: 56px; padding: 0 1em; border: 1px solid var(--lamp); border-radius: 3px; background: var(--deep-55); pointer-events: auto; }
   #scent { bottom: 24%; }
+  #hud { transition-duration: .5s; }
+  #hud.calm { transition-duration: 1.6s; }
+  #hud.calm :is(#stick, #act, #menu-button) { pointer-events: none; }
 }
 
 /* before the walk: the first view stays visible behind the words */
 #cover { position: fixed; inset: 0; display: flex; align-items: flex-end; padding: clamp(20px, 6vw, 72px); background: linear-gradient(to top, rgba(12, 22, 27, .86), rgba(12, 22, 27, .28) 55%, rgba(12, 22, 27, 0)); transition: opacity .9s; }
-#cover.loading { background: var(--deep); }
+#cover.loading, #cover.stopped { background: var(--deep); }
 #cover.gone { opacity: 0; pointer-events: none; }
 #card { max-width: 36em; }
 #card h1 { margin: .1em 0 .5em; font: 500 clamp(1.5rem, 4.2vw, 2.375rem)/1.35 var(--serif); text-wrap: balance; }
@@ -71,4 +75,4 @@ section > h3 + fieldset > legend { position: absolute; width: 1px; height: 1px; 
 .panel li { margin-bottom: .35em; }
 .foot { padding-top: 1rem; border-top: 1px solid rgba(185, 171, 151, .25); }
 @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { #hud, #cover, #prompt, #scent, #edge { transition-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { #hud, #hud.calm, #cover, #prompt, #scent, #edge { transition-duration: .01s; } }

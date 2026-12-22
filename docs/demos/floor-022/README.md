@@ -29,7 +29,7 @@ python -c "import http.server as h; h.SimpleHTTPRequestHandler.extensions_map['.
 
 不要在 Windows 直接用 `python -m http.server`：它把 `.mjs` 送成 `text/plain`，瀏覽器會拒絕執行共用的音訊模組，整個場景就不會啟動。用其他伺服器時，確認 `.mjs` 的 Content-Type 是 `text/javascript`。直接點開 `index.html`（`file://`）也不行。
 
-場景沒啟動時，封面會寫出原因：檔案讀不到、類型不對、程式執行前出錯，或等了 20 秒還沒開始。
+場景沒啟動時，封面會寫出原因：檔案讀不到、類型不對、程式執行前出錯，或等了 20 秒還沒開始。開始之後，如果瀏覽器中斷繪圖（WebGL context lost）或換畫質失敗，封面會再出現，說明原因並附「重新載入」按鈕；換畫質失敗時會先改回原本的畫質。
 
 | 網址參數 | 作用 |
 |---|---|
@@ -37,7 +37,7 @@ python -c "import http.server as h; h.SimpleHTTPRequestHandler.extensions_map['.
 | `?hdr=0` | 後處理的場景貼圖改回 8 位元 |
 | `?dynres=0` | 關掉動態解析度 |
 
-動態解析度最低降到 0.7。降兩級後畫面更新沒有變快，就回到原本的解析度並接受目前的速度（瀏覽器或 30 Hz 螢幕鎖住更新率時就是這樣）。規則在 `logic/pixel-scale.js`。
+以手指操作的裝置，每點最多畫 1.25 像素（`logic/quality.js`）。動態解析度最低降到 0.7。降兩級後畫面更新沒有變快，就回到原本的解析度並接受目前的速度（瀏覽器或 30 Hz 螢幕鎖住更新率時就是這樣）。規則在 `logic/pixel-scale.js`。
 
 ## 操作
 
@@ -46,9 +46,11 @@ python -c "import http.server as h; h.SimpleHTTPRequestHandler.extensions_map['.
 | 走動、快走 | WASD，Shift | 左下搖桿，推到外圈是快走 |
 | 看四周 | 拖曳；或點一下畫面後移動滑鼠；方向鍵 | 拖曳畫面 |
 | 坐下、開關門 | E 或 F | 右下按鈕 |
-| 站起來 | 任何移動鍵，或 E | 搖桿 |
+| 站起來 | 任何移動鍵，或 E | 右下「站起來」按鈕，或搖桿 |
 | 清晨、白天、黃昏、夜晚 | 1、2、3、4 | 選單 |
-| 選單 | Esc 或 M | 右上按鈕 |
+| 選單 | Esc 或 M，再按一次關閉 | 右上按鈕 |
+
+坐下 4 秒後，畫面上的提示與按鈕會淡出。觸控時碰一下畫面就會回來，淡出中的按鈕不接受點按，所以第一下不會誤觸。
 
 坐著的時候時間以 60 倍前進，選單可以關。站起來後天色停在當下，只以正常速度前進。
 
@@ -84,12 +86,20 @@ python -c "import http.server as h; h.SimpleHTTPRequestHandler.extensions_map['.
 | 模組 | 用途 |
 |---|---|
 | `../floor-041/three.module.min.js`、`../floor-010/vendor/` | Three.js r170、GLTFLoader、meshopt |
-| `../../shared/sky/` | 天空、日月星、日光、環境光、霧。上層底盤下方那一條天空，本層另外調了兩個沒有寫在文件裡的 uniform（`uLayerTau`、`uFogReal`，在 `stage.js`）；共用檔改名時會直接報錯 |
-| `../../shared/water/` | 湖面基底。本層在載入時替換它著色器裡的反射段落，共用檔改版而找不到替換位置時會直接報錯 |
-| `../floor-001/aincrad-lighting.js` | 後處理。沒有 WebGL 2 時改直接輸出，`state.render` 會寫明 |
+| `../../shared/sky/` | 天空、日月星、日光、環境光、霧。另有兩處依賴它的內部行為，見下表 |
+| `../../shared/water/` | 湖面基底。本層在載入時替換它著色器裡的反射段落。找不到替換位置時場景不會啟動，封面會寫出原因；位置還在但前後的算式改了，程式看不出來，要靠眼睛 |
+| `../floor-001/aincrad-lighting.js` | 後處理。沒有 WebGL 2 時改直接輸出，`state.render` 會寫明。另有一處依賴它的內部行為，見下表 |
 | `../../shared/interact/target.js`、`../../shared/dynres/dynres.js` | 互動目標、動態解析度 |
 | `../../shared/audio/synth/` | 樂譜播放、音效合成與格式檢查 |
 | `../../shared/models/landmarks/landmark_teleport_gate_arch.glb` | 轉移門，縮放到高 9 m。讀不到時留下素面石拱，並記進 `errors` |
+
+有三處依賴共用模組沒有寫在文件裡的內部行為。它們改了不一定會報錯，可能只是效果不見，所以開始畫之後各查一次是否真的生效，結果在 `state.hooks`（`true`、`false`，或還不能判斷時是 `null`），沒生效的會寫進 `errors`。程式在 `world/hooks.js`。
+
+| 項目 | 依賴什麼 | 怎麼查 | 失效時的樣子 |
+|---|---|---|---|
+| `haze` | 天空用 `uFogReal.value.copy()` 寫入霧色，並讀 `uLayerTau`。本層覆寫這個 `copy`，替上層底盤下方那一條天空調色 | 天空更新後，覆寫過的 `copy` 有被呼叫，兩個值仍是本層寫的。uniform 整個不見時場景不會啟動 | 天際偏灰綠，黃昏的雲有硬邊 |
+| `halfFloat` | 後處理第一個帶深度貼圖的 render target 就是場景貼圖。本層用 Proxy 在它建立前改成半浮點 | 向 WebGL 查這張貼圖實際的格式。`?hdr=0` 與流暢畫質沒有這一項 | 夜晚的天空有色階 |
+| `skyCube` | 天空把反射用的立方貼圖放在 `sky.envCube` | 天空已經提供環境光，或等了 60 秒，`sky.envCube` 仍不是立方貼圖就算失效 | 湖面不反射天空 |
 
 ## 讀寫範圍
 
@@ -123,7 +133,7 @@ python -c "import http.server as h; h.SimpleHTTPRequestHandler.extensions_map['.
 
 `window.__f022`：
 
-- `state`、`stats()`、`errors`
+- `state`（含 `hooks`）、`stats()`、`errors`
 - `teleport(X, Z, yawDeg, pitchDeg)`：Three 座標，所以 local (x, y) 要傳 `(x, -y)`。不是有限數字時拋 `TypeError`
 - `setTime(hour)`，也接受 `'dawn'`、`'day'`、`'dusk'`、`'night'`
 - `setPaused(b)`、`step(seconds)`：以 1/60 秒推進後畫一張
@@ -154,9 +164,20 @@ node docs/shared/audio/synth/cli.mjs check docs/demos/floor-022/music docs/demos
 python scripts/validate_demos.py
 ```
 
+`tests/page-*.test.mjs` 在 Node 裡執行真正的 `main.js`，畫面與聲音是替身，只查輸入、選單、提示、靜音與錯誤訊息的接線，不查外觀。
+
 ## 未驗證
 
-- 2026-12-22 在 Chrome（1920×945、標準畫質）看過一輪八個鏡頭、走路、選單與音訊啟動。之後的修改（鋼構、黃昏天際、木牌、樹皮、地板、窗光、動態解析度、啟動失敗訊息）只用離線的 OpenGL 程式與 Node 測試檢查過，還沒有再開瀏覽器。
-- 精細與流暢畫質的實際 fps、手機、觸控、滑鼠鎖定。
-- 聲音沒有人聽過。樂譜與音效只通過格式與響度檢查，聲景的音量平衡是估的。
-- 選單版面、字型、鍵盤焦點與螢幕閱讀器。
+2026-12-22 在桌機 Chrome（1920×945）看過：八個鏡頭，`errors` 都是空的；畫面更新鎖在 33 fps 時，解析度比例會回到 1；用 `python -m http.server` 開啟時封面會顯示失敗原因；直向 414×896 與橫向 844×390 的封面與選單版面正常。
+
+同一天的最後一版再看過一次：切到精細畫質後八個鏡頭 `errors` 都是空的，1920×945 原生解析度約 54 fps；三項 `hooks` 都是 `true`；動過選單的單選後按 Esc 關得掉；繪圖中斷時會顯示原因與「重新載入」。
+
+只用離線的 OpenGL 程式與 Node 測試檢查過，沒有在瀏覽器看：觸控的「站起來」按鈕與淡出、換畫質失敗的畫面、行動裝置的像素上限、路牌文字。
+
+還沒有做過：
+
+- 實機手機與平板：fps、觸控、記憶體。
+- 真人試玩：好不好走、想不想坐下來、文字看不看得懂。
+- 流暢畫質在瀏覽器裡的 fps，以及滑鼠鎖定：沒有紀錄。
+- 聽感。樂譜與音效只通過格式與響度檢查，聲景的音量平衡是估的。
+- 螢幕閱讀器。

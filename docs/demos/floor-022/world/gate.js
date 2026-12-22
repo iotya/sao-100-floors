@@ -6,6 +6,7 @@ import { terrainAt } from '../logic/terrain.js';
 import { PALETTE } from '../logic/palette.js';
 import { GeoBuilder, linear, scaleRgb } from './geo-builder.js';
 import { LAYER } from './textures.js';
+import { release } from './release.js';
 
 export const GATE_URL = '../../shared/models/landmarks/landmark_teleport_gate_arch.glb';
 const NEAR = 85;
@@ -19,17 +20,19 @@ export function createGate(mats) {
   const H = TELEPORT_GATE.height, R = 2.15, top = H * 0.62, N = 14; for (const k of [-1, 1]) b.block([0, k * 2.25, top / 2 + 0.3], [2.4, 2.3, top - 0.6], { chamfer: 0.06 });
   for (let i = 0; i < N; i++) { const g = (i + 0.5) / N * Math.PI, c = Math.cos(g), n = Math.sin(g), w = (R + 1.0) * Math.PI / N / 2 * 1.08; b.box([0, c * R, top - 0.1 + n * R], [0, -n * w, c * w], [1.05, 0, 0], [0, c * 1.05, n * 1.05]); }
   const plain = new T.Mesh(b.build('gate-plain'), mats.structure); plain.castShadow = plain.receiveShadow = true; plain.name = 'gate-plain'; group.add(plain);
-  let model = null;
+  let model = null, gone = false;
   return {
     group,
     /** loader: a GLTFLoader with the meshopt decoder. Rejects when the model cannot be read; the stand-in then stays. */
     async load(loader) {
-      const g = await loader.loadAsync(GATE_URL); model = g.scene; const box = new T.Box3().setFromObject(model), k = TELEPORT_GATE.height / (box.max.y - box.min.y);
+      const g = await loader.loadAsync(GATE_URL); if (gone) { release(g.scene); return null; } model = g.scene; const box = new T.Box3().setFromObject(model), k = TELEPORT_GATE.height / (box.max.y - box.min.y);
       model.scale.setScalar(k); model.position.set(GATE.x, z - 0.02 - box.min.y * k, -GATE.y); model.rotation.y = Math.PI - a; model.name = 'gate-model';
       model.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; o.material.envMapIntensity = 1; } }); group.add(model); return { box: [box.min.toArray(), box.max.toArray()] };
     },
     update(x, y) { if (!model) return; const near = Math.hypot(x - GATE.x, y - GATE.y) < NEAR; model.visible = near; plain.material = near ? hidden(plain) : mats.structure; },
     get loaded() { return Boolean(model); },
+    /** The meshes in the scene are released with it; this covers the material that is in use only near the gate, and a model still on its way. */
+    dispose() { gone = true; plain.userData.ghost?.dispose(); },
   };
   function hidden(mesh) { return mesh.userData.ghost ??= new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); } // still casts the arch's shadow
 }
