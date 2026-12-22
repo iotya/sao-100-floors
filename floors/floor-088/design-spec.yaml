@@ -173,7 +173,8 @@ bell:
   behaviour_when_masked: "不開始新的追蹤與攻擊，原地伏低；已經出手的招式照常打完"
   audible_range: "全層，千門坂內除外（被風鳴蓋過）"
   on_request: { requires_flag_value: "flag_f088_bell_mode = on_request", cooldown_s: 90.0, signal: "紅燈號，在萬板原任何看得到鐘樓的位置舉起" }
-  demo: { count_s: 1.0, interval_s: 100.0, masking_s: 8.0 }
+  # 2026-12-22 lead 依策略模擬調整：東緣走法原本要等 6 響共約 10 分鐘
+  demo: { count_s: 0.6, interval_s: 60.0, masking_s: 8.0 }
 
 wind_masking:                                 # 千門坂
   principle: "風穿過門與門之間的縫，在隧道裡形成持續的低沉風鳴。"
@@ -210,10 +211,11 @@ monster_hearing:
     hears: "聽覺半徑內的任何板鳴（公式見 board_acoustics.hearing_radius）"
     localisation: "目標位置 = 聲源位置，沿上坡方向位移 perceived_band_shift × band_width_m"
     reaction_s: 0.6
-    run_speed_m_s: 7.0
+    run_speed_m_s: 7.6                        # 2026-12-22 lead 依策略模擬調整，原 7.0
     patrol_speed_m_s: 2.0
     stone_speed_factor: 0.75
     search_s: 4.0
+    search_radius_m: 2.5                      # 到了聲源附近散開多遠；石島邊緣留得下站定的位置
     near_sight_m: 3.5
     near_sight_vs_still_on_stone_m: 1.5
     lose_interest_s: 6.0
@@ -237,7 +239,7 @@ monsters:
     name_zh: "板隙蟲"
     name_en: "Board-Gap Mite"
     level: 108
-    hp: 3200
+    hp: 1200                                  # 2026-12-22 lead 依策略模擬調整，原 3200
     group_size: [4, 6]
     exp: 380
     col: [90, 130]
@@ -278,6 +280,7 @@ monsters:
         hitbox: { shape: "line", length_m: 6.0, width_m: 1.2 }
         damage: 3400
         effect: "擊倒 0.8 s"
+        guardable: false                      # 舉著劍擋不住；剛舉劍的彈反窗內接得住
         parryable: true
         recovery_s: { parried: 1.5, whiffed_on_frost: 1.4, whiffed: 0.8 }
     drops: [{ item: "霜鼬毛皮", chance: 0.60 }, { item: "聽鼬耳骨", chance: 0.35 }, { item: "星海共振晶體碎片", chance: 0.15 }]
@@ -637,7 +640,7 @@ demo_v0_1:
       wood_gaps: [{ center: [62.0, 322.0], length_m: 5.4 }, { center: [61.0, 368.0], length_m: 5.4 }, { center: [42.0, 405.0], length_m: 7.2 }]
     stone_islands_centre:                     # 窪心石島：半徑 2.7 m 內是石板
       radius_m: 2.7
-      centers: [[10.0, 270.0], [0.0, 296.0], [-12.0, 318.0], [-6.0, 356.0], [2.0, 378.0], [4.0, 412.0]]
+      centers: [[10.0, 270.0], [0.0, 296.0], [-12.0, 318.0], [-6.0, 356.0], [2.0, 378.0], [4.0, 412.0], [-20.0, 331.0]]   # 最後一座是二番石標旁的避難處
     survey_markers: [[28.0, 282.0], [-22.0, 336.0], [8.0, 398.0]]
     detuned_plates:                           # 取最近的一片板並強制為木板
       - { pos: [24.0, 276.0], state: "detuned_sharp" }
@@ -657,8 +660,9 @@ demo_v0_1:
     nest_plates: [[30.0, 275.0], [-25.0, 331.0], [-16.0, 339.0], [-9.0, 326.0], [-34.0, 345.0], [-2.0, 318.0], [-20.0, 312.0], [11.0, 395.0], [20.0, 352.0]]
     mites_per_nest: 4
     weasel_packs:
-      - { id: "pack-a", size: 3, patrol_center: [-62.0, 318.0], patrol_radius_m: 16.0 }
-      - { id: "pack-b", size: 3, patrol_center: [40.0, 374.0], patrol_radius_m: 14.0 }
+      # 整群依序走過 route 的點；在每一點周圍 spread_m 內散開，停 dwell_s 秒
+      - { id: "pack-a", size: 3, route: [[-57.0, 326.0], [-45.0, 334.0], [-44.0, 348.0]], spread_m: 3.5, dwell_s: [5.0, 10.0] }
+      - { id: "pack-b", size: 3, route: [[42.0, 374.0], [29.0, 386.0], [27.0, 370.0], [38.0, 358.0]], spread_m: 3.5, dwell_s: [5.0, 10.0] }
     owl: { perch: [0.0, 446.0, 17.2], hearing_radius_m: 55.0 }
     wedge_route_plates: 12                    # 選打楔時，三番石標到北出口之間變成啞板的片數
   thousand_gates:
