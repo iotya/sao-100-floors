@@ -70,3 +70,77 @@ sensory_details:
     ambient_bed: "平流層的風聲；在千門坂內轉為門洞隧道的低沉風鳴"
     midground_events: ["鶯張木板被踩響的鳥鳴聲", "遠處霜檜懸臺寺的梵鐘", "門前町簷角被風帶動的細響"]
     spatial_acoustics: "空氣稀薄，板鳴與鐘聲傳得遠而清楚；萬板原開闊無殘響，聲音的方向容易分辨；千門坂內風鳴持續，細小聲音難以辨位；大舞台下方的立柱林有木結構的短回音"
+
+# 以下為規格 v1.0 草案新增：分區掛載與 world_flags 聯動。zone_id 對應 map.yaml 的 sub_zone_id。
+sub_zones:
+  - zone_id: "floor-088-monzen-town"
+    name: "懸臺門前町"
+    temp_offset_c: 3.0
+    wind_speed_factor: 0.35
+    note: "坡道與屋簷擋風；線香味順坡往下飄。下半段東側是崖邊欄杆，風比上半段大"
+  - zone_id: "floor-088-temple-precinct"
+    name: "霜檜懸臺寺（寺境、鐘樓、本堂、大舞台）"
+    temp_offset_c: 0.0
+    wind_speed_factor: 0.80
+    note: "大舞台三面臨空，風直接吹得到；鐘樓在西北土台上，撞木會被陣風帶著晃"
+  - zone_id: "floor-088-pillar-forest"
+    name: "立柱林檢修層"
+    temp_offset_c: -1.0
+    wind_speed_factor: 0.60
+    note: "木結構短回音；靠近鋼芯處有冷金屬味"
+  - zone_id: "floor-088-frost-cliff-bay"
+    name: "霜崖灣"
+    temp_offset_c: -2.0
+    wind_speed_factor: 1.00
+    note: "裸露的鉚接鋼裙，沒有遮蔽"
+  - zone_id: "floor-088-myriad-board-plain"
+    name: "萬板原"
+    temp_offset_c: 0.0
+    wind_speed_factor: 0.70
+    note: "開闊無殘響。gate_gale 天氣時邊緣的板會被風吹得自己響，怪物四處亂竄；hoarfrost_mist 時霜悶的板增加三成"
+  - zone_id: "floor-088-slope-mouth"
+    name: "坂口燈棚"
+    temp_offset_c: 2.0
+    wind_speed_factor: 0.50
+    note: "燈油與麻繩的氣味；地上若鋪了啞板，踩上去沒有聲音"
+  - zone_id: "floor-088-thousand-gate-slope"
+    name: "千門坂"
+    temp_offset_c: -1.0
+    wind_speed_factor: 1.10
+    note: "門洞隧道的風鳴蓋過腳步與前搖音；約每二十五數有一次約六數的風歇。靜門段背風，風鳴最弱"
+  - zone_id: "floor-088-inner-stage"
+    name: "坂頂奧舞台"
+    temp_offset_c: -3.0
+    wind_speed_factor: 0.90
+    note: "走出最後一門風鳴即停。頭頂沒有第 89 層底盤，直接是星海"
+  - zone_id: "floor-088-ascent-column"
+    name: "登層鋼柱"
+    temp_offset_c: -1.0
+    wind_speed_factor: 0.10
+    note: "柱內螺旋階梯，鋼壁結霜"
+  - zone_id: "floor-088-frost-hinoki-grove"
+    name: "霜檜林"
+    temp_offset_c: 1.0
+    wind_speed_factor: 0.45
+    note: "檜木清香最濃；林內配置未設計"
+
+world_flag_hooks:
+  - flag: "flag_f088_quiet_road_method"
+    value: "sung"
+    effect: "萬板原聲景不變。每天清晨路線上的低音板多一層蠟印的反光"
+  - flag: "flag_f088_quiet_road_method"
+    value: "wedged"
+    effect: "石階口到坂口之間多一條兩片寬的啞路：板縫露出楔頭，任何東西踩上去都沒有聲音，原野的板鳴缺一條。千門坂吊燈座全數點亮"
+  - flag: "flag_f088_bell_mode"
+    value: "by_count"
+    effect: "白天每一百數一響；每一響聽板鼬與簷鴞伏低約 8 秒"
+  - flag: "flag_f088_bell_mode"
+    value: "on_request"
+    effect: "鐘聲除了固定的百數，還會在紅燈號舉起時加撞；每一響的伏低時間縮短為約 5 秒"
+  - flag: "flag_f088_bell_rope_replaced"
+    effect: "撞木換成新麻繩，後拉時的吱呀聲變輕"
+  - flag: "flag_f088_old_boards"
+    value: "sold"
+    effect: "坂口燈棚地面鋪了三片啞板（劇情與外觀，不改變環境數值）"
+  - flag: "flag_f088_twin_guardians_defeated"
+    effect: "坂頂奧舞台的破洞與傾斜保留；登層鋼柱的柱門開啟，柱內有往上的風"

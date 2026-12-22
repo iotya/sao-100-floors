@@ -1,0 +1,670 @@
+# 第 88 層「懸臺千門」機讀數值總表（Floor 88 Design Spec）
+# 本檔是板音規則、怪物聽覺、Boss 幀數據、掉落報酬與 world_flags 的單一來源；
+# README、boss.md、monsters.md、quests/ 與本檔不一致時，以本檔為準。
+# AI 協作草案：全部數值為提案，沒有實機試作；待層主 @iotya 審校。
+floor: 88
+spec_id: "design-spec-floor-088"
+version: "1.0-draft"
+human_curator: "@iotya"
+ai_assisted: true
+ai_role: "依層主定案的主題、Boss 概念與 v0.1 四個檔，提出全部數值、規則與 Demo 縮放"
+human_reviewed: false
+frame_rate_basis: 60
+units: { length: "m", time: "s", currency: "Col", frequency: "Hz", loudness: "0-100 相對響度" }
+
+progression:
+  strata_act: 9
+  diameter_km: 1.65
+  recommended_level: [108, 112]
+  boss_recommended_level: [110, 112]
+  raid_size: 48
+  boss_hp_bars: 9
+  formulas:                                   # 取自 systems/CORE_MECHANICS_SPEC.md，不另訂
+    exp_to_next: "round(120 * Lv^1.85)"
+    hp_max: "round(342 + (Lv-1)*128.356 + (Lv-1)^1.52 * 5.8)"
+  level_table:
+    - { level: 108, hp_max: 21125, exp_to_next: 693450 }
+    - { level: 109, hp_max: 21353, exp_to_next: 705375 }
+    - { level: 110, hp_max: 21582, exp_to_next: 717394 }
+    - { level: 111, hp_max: 21812, exp_to_next: 729506 }
+    - { level: 112, hp_max: 22042, exp_to_next: 741711 }
+  reference_player:                           # 本檔所有「佔血量百分比」都以這個人為分母
+    level: 110
+    hp_max: 21582
+    light_slash_damage: [1250, 1250, 1700]    # 三段輕斬，每段間隔 0.42 s
+    sword_skill:
+      id: "skill-f088-grain-triple"
+      name_zh: "板目三連"
+      pre_motion_s: 0.25
+      hits: [{ at_s: 0.30, damage: 1500 }, { at_s: 0.48, damage: 1500 }, { at_s: 0.72, damage: 2400 }]
+      post_motion_delay_s: 0.65
+      cooldown_s: 4.0
+    guard_damage_reduction: 0.70
+    parry_window_s: 0.18
+    side_step: { distance_m: 3.5, duration_s: 0.35, invulnerable_s: 0.20, cooldown_s: 0.9 }
+  metal_tier: "蒼穹隕鐵 / 鍛金白鋼"
+  key_materials: ["天穹隕鐵錠", "星海共振晶體", "純白神殿大理石核"]
+
+# ───────── 板子：音高與響度 ─────────
+board_acoustics:
+  principle: "鶯張工法：板下的金屬扣件在受力變化時摩擦發聲。扣件離板端越近，音越低；越靠中間，音越高。石板沒有扣件，不響。全程無魔法。"
+  plate:
+    size_m: { x: 0.9, y: 1.8, z: 0.2 }        # 一疊大；相鄰板的高差是 0.2 的整數倍
+    materials: ["wood", "stone"]
+  chirp_trigger:
+    rule: "腳的落點移到另一片木板時響一次。站著不動、在同一片板內挪動都不響。"
+    release_echo: "離開一片板時有一聲較輕的回音，只是音效，不算聲音事件"
+  loudness:                                   # 一次聲音事件的響度
+    tap_with_sheath: 30                       # 敲板
+    sneak_step: 40                            # 輕步 1.2 m/s
+    walk_step: 60                             # 步行 2.4 m/s
+    walk_step_carrying_board: 70
+    run_step: 80                              # 奔跑 4.8 m/s
+    side_step_or_landing: 90
+    hammer_wedge_strike: 95
+    thrown_chip: 70                           # 木片落在板上
+    mite_skitter: 45
+    weasel_walk: 35
+    weasel_run: 55
+    guardian_footstep: 100
+    stone_step: 10                            # 只在 3.5 m 內有意義
+  hearing_radius:
+    formula: "radius_m = loudness * 0.4 * pitch_factor * state_factor"
+    pitch_factor: "0.80 + 0.06 * band   （band 0–11，即 0.80–1.46）"
+    examples:
+      - { action: "輕步", band: 0, radius_m: 12.8 }
+      - { action: "步行", band: 0, radius_m: 19.2 }
+      - { action: "步行", band: 11, radius_m: 35.0 }
+      - { action: "奔跑", band: 11, radius_m: 46.7 }
+      - { action: "敲板", band: 5, radius_m: 13.2 }
+  pitch_bands:                                # A 小調五聲，與 audio.md 的野外配樂同調；配樂讓出這個音域
+    band_rule: "band = clamp(floor((plate_top_z - z_low) / band_height_m), 0, 11)"
+    full_map: { z_low: 30.0, band_height_m: 3.5, band_width_m_approx: 32.0 }
+    demo: { z_low: 0.0, band_height_m: 1.0, band_width_m_approx: 9.0 }
+    per_plate_offset_cents: [-30, 30]         # 同一帶內每片板再偏一點，所以沒有兩片完全同音
+    notes:
+      - { band: 0, note: "A5", hz: 880.0 }
+      - { band: 1, note: "C6", hz: 1046.5 }
+      - { band: 2, note: "D6", hz: 1174.7 }
+      - { band: 3, note: "E6", hz: 1318.5 }
+      - { band: 4, note: "G6", hz: 1568.0 }
+      - { band: 5, note: "A6", hz: 1760.0 }
+      - { band: 6, note: "C7", hz: 2093.0 }
+      - { band: 7, note: "D7", hz: 2349.3 }
+      - { band: 8, note: "E7", hz: 2637.0 }
+      - { band: 9, note: "G7", hz: 3136.0 }
+      - { band: 10, note: "A7", hz: 3520.0 }
+      - { band: 11, note: "C8", hz: 4186.0 }
+  plate_states:
+    - id: "tuned"
+      name_zh: "正音"
+      loudness_add: 0
+      state_factor: 1.0
+      perceived_band_shift: 0
+      sound: "乾淨的一聲上滑鳥鳴"
+      visual: "扣件位置與鄰片整齊"
+    - id: "frost_muffled"
+      name_zh: "霜悶"
+      loudness_add: 0
+      state_factor: 0.6
+      perceived_band_shift: 0
+      friction: 0.45
+      sound: "悶、短、沒有上滑"
+      visual: "整片發白，霜厚"
+    - id: "detuned_sharp"
+      name_zh: "走音・偏高（霜咬緊）"
+      loudness_add: 5
+      state_factor: 1.0
+      perceived_band_shift: 2
+      sound: "比鄰片高，帶一點金屬的『叮』"
+      visual: "扣件比鄰片靠中間，扣件頭上沒有霜"
+    - id: "detuned_flat"
+      name_zh: "走音・偏低（扣件磨鬆）"
+      loudness_add: 10
+      state_factor: 1.0
+      perceived_band_shift: -2
+      sound: "比鄰片低，尾音帶喀啦聲，持續約 0.22 s"
+      visual: "扣件歪斜，板端微翹"
+    - id: "nest"
+      name_zh: "巢板"
+      loudness_add: 0
+      state_factor: 1.0
+      perceived_band_shift: 0
+      sound: "鳥鳴底下多一聲空的『咚』"
+      visual: "邊縫發青"
+      effect: "觸發板隙蟲，見 monster_hearing.mite"
+    - id: "wedged"
+      name_zh: "啞板（已打楔）"
+      loudness_add: -100
+      state_factor: 0.0
+      perceived_band_shift: 0
+      sound: "不響；任何東西踩上去都沒有聲音"
+      visual: "板縫露出兩支檜木楔頭"
+      permanent: true
+  distribution_full_map:                      # 各分區的鋪面比例（木板中的比例另列）
+    stone_share: { east_stone_fringe: 0.72, singing_hollow: 0.15, west_terraces: 0.08, under_slope_frost_band: 0.25 }
+    of_wood_plates:
+      detuned: 0.03
+      detuned_sharp_ratio: { default: 0.6, under_slope_frost_band: 0.8 }
+      nest: { singing_hollow: 0.012, elsewhere: 0.003 }
+      frost_muffled: { under_slope_frost_band: 0.55, elsewhere: 0.05, hoarfrost_mist_bonus: 0.30 }
+  player_tools:
+    tap_test: { range_m: 2.2, time_s: 0.6, loudness: 30, reveals: "以聲音分辨該片板的狀態；不踩上去" }
+    board_reading: { requires_flag: "flag_f088_board_reading_learned", effect: "輕步時 3 m 內的扣件位置與邊縫顏色清楚可辨" }
+    wood_chip: { carry_max: 6, throw_range_m: 18.0, flight_time_s: 1.1, loudness: 70, effect: "在落點那片板產生一次板鳴，沿用該板的音高與狀態" }
+    tuning_key: { time_s: 6.0, effect: "把一片走音板調回正音；完成時那片板響一聲（響度 60）" }
+    wedge: { strikes: 3, strike_interval_s: 0.8, loudness: 95, effect: "該板永久變成啞板" }
+    sole_pads: { item: "薄底聽板靴墊", effect: "玩家踩木板的響度 −15" }
+  consecutive_chirps:
+    name_zh: "連響"
+    rule: "2.0 s 內，8 m 範圍內出現 4 次以上響度 40 以上的板鳴"
+    typical_causes: ["在木板上奔跑", "板隙蟲竄出", "戰鬥中的連續側步"]
+
+bell:
+  principle: "梵鐘的低音與 0.9–3 kHz 的泛音蓋過板鳴所在的頻段；聽板鼬與簷鴞在鐘響時伏低不動。"
+  count_s: 1.5                                # 澄數一數的時間
+  interval_counts: 100                        # 每一百數一響 = 150 s
+  hours: "06:00–18:00"
+  noon_pause: "12:00–12:30"
+  night: "不撞鐘"
+  masking_s: { by_count: 8.0, on_request: 5.0 }
+  affected: ["weasel", "owl"]
+  unaffected: ["mite", "twin_guardians"]
+  behaviour_when_masked: "不開始新的追蹤與攻擊，原地伏低；已經出手的招式照常打完"
+  audible_range: "全層，千門坂內除外（被風鳴蓋過）"
+  on_request: { requires_flag_value: "flag_f088_bell_mode = on_request", cooldown_s: 90.0, signal: "紅燈號，在萬板原任何看得到鐘樓的位置舉起" }
+  demo: { count_s: 1.0, interval_s: 100.0, masking_s: 8.0 }
+
+wind_masking:                                 # 千門坂
+  principle: "風穿過門與門之間的縫，在隧道裡形成持續的低沉風鳴。"
+  cue_attenuation: { wind_mouth: 0.8, cliff_gallery: 0.6, still_gates: 0.3, summit_turn: 0.8, wind_gap: 0.3 }
+  lull:
+    name_zh: "風歇"
+    period_counts: 25                         # 37.5 s
+    duration_counts: 6                        # 9 s
+    cue_attenuation: 0.1
+    demo: { period_s: 25.0, duration_s: 6.0 }
+  lighting:
+    lamp_socket_every_n_gates: 8
+    lamp_light_radius_m: 10.0
+    carried_lantern_radius_m: 9.0
+    tell: "有東西站在柱間時，門柱之間那一條光會被擋住"
+  rule: "被遮蔽的聲音提示，字幕也不顯示"
+
+# ───────── 怪物聽覺 ─────────
+monster_hearing:
+  shared:
+    stone_steps_ignored_beyond_m: 3.5
+    bell_keepout_radius_m: 200.0              # 不靠近鐘樓這個距離以內
+  mite:
+    senses: "板的震動"
+    trigger: "巢板被踩（任何響度），或相鄰八片板上響度 50 以上的板鳴"
+    reaction_s: 0.4
+    swarm_duration_s: 6.0
+    swarm_radius_plates: 2
+    chirps_per_s: 3
+    return_after_quiet_s: 12.0
+    leaves_wood: false
+  weasel:
+    senses: "板鳴的音高與方向；3.5 m 內的近距視覺"
+    hears: "聽覺半徑內的任何板鳴（公式見 board_acoustics.hearing_radius）"
+    localisation: "目標位置 = 聲源位置，沿上坡方向位移 perceived_band_shift × band_width_m"
+    reaction_s: 0.6
+    run_speed_m_s: 7.0
+    patrol_speed_m_s: 2.0
+    stone_speed_factor: 0.75
+    search_s: 4.0
+    near_sight_m: 3.5
+    near_sight_vs_still_on_stone_m: 1.5
+    lose_interest_s: 6.0
+    lock_on: { events: 3, window_s: 8.0, cluster_radius_m: 10.0 }
+    shake_off: { no_chirp_s: 6.0, min_distance_m: 3.5 }
+    feast_on_mites_s: 5.0
+    priority: ["板隙蟲的板鳴", "鎖定中的目標", "單聲板鳴"]
+    in_thousand_gate_slope: "沒有板可聽，只用近距視覺；埋伏在柱間暗處與風隙"
+  owl:
+    senses: "連響"
+    hearing_radius_m: 55.0
+    extra_trigger: "55 m 內聽板鼬被擊殺的慘叫"
+    ignores: ["單聲板鳴", "石板腳步", "門列底下的目標"]
+    reaction_s: 1.4
+    strike_target: "前搖結束時，最後一聲板鳴的位置"
+    cooldown_s: 10.0
+
+# ───────── 怪物數值 ─────────
+monsters:
+  - id: "mob-f088-board-gap-mite"
+    name_zh: "板隙蟲"
+    name_en: "Board-Gap Mite"
+    level: 108
+    hp: 3200
+    group_size: [4, 6]
+    exp: 380
+    col: [90, 130]
+    respawn_s: 240
+    moves:
+      - id: "ankle_bite"
+        name_zh: "咬踝"
+        telegraph_s: 0.8
+        telegraph: "整群豎起腹部，發出乾硬的喀喀聲"
+        hitbox: { shape: "circle", radius_m: 1.2 }
+        damage: 450
+        effect: "移動速度 −20%，3 s，最多兩層"
+        counter: "踏上石板；橫掃"
+    drops: [{ item: "霜苔團", chance: 0.70 }, { item: "蟲蛻薄片", chance: 0.45 }]
+  - id: "mob-f088-board-listening-weasel"
+    name_zh: "聽板鼬"
+    name_en: "Board-Listening Weasel"
+    level: [109, 110]
+    hp: 16000
+    group_size: [3, 5]
+    exp: 2900
+    col: [2300, 2800]
+    respawn_s: 300
+    pack_rule: { attackers_at_once: 1, swap_s: 2.0, circle_radius_m: 5.0 }
+    moves:
+      - id: "ankle_snap"
+        name_zh: "咬踝"
+        telegraph_s: 0.8
+        telegraph: "雙耳向後貼平，唧唧聲升高"
+        hitbox: { shape: "cone", angle_deg: 90, radius_m: 2.2 }
+        damage: 1900
+        guardable: true
+        recovery_s: 0.6
+      - id: "pounce"
+        name_zh: "撲躍"
+        telegraph_s: 1.0
+        telegraph: "後腿下沉，腳下的板低響一聲，尾巴甩平"
+        hitbox: { shape: "line", length_m: 6.0, width_m: 1.2 }
+        damage: 3400
+        effect: "擊倒 0.8 s"
+        parryable: true
+        recovery_s: { parried: 1.5, whiffed_on_frost: 1.4, whiffed: 0.8 }
+    drops: [{ item: "霜鼬毛皮", chance: 0.60 }, { item: "聽鼬耳骨", chance: 0.35 }, { item: "星海共振晶體碎片", chance: 0.15 }]
+  - id: "mob-f088-eave-owl"
+    name_zh: "簷鴞"
+    name_en: "Eave Owl"
+    level: 111
+    elite: true
+    hp: 38000
+    group_size: [1, 1]
+    exp: 6400
+    col: [4400, 5200]
+    respawn_s: 600
+    moves:
+      - id: "silent_swoop"
+        name_zh: "無聲俯掠"
+        telegraph_s: 1.4
+        telegraph: "門楣落霜屑；影子掃過板面；附近的聽板鼬同時伏低噤聲"
+        hitbox: { shape: "line", length_m: 12.0, width_m: 2.0 }
+        damage: 5600
+        effect: "擊倒 1.2 s"
+        counter: "中斷連響後橫移 2 m 以上；站上石板；躲進門列底下"
+        recovery_s: 2.5                       # 爪子卡在板縫
+    drops: [{ item: "簷鴞尾羽", chance: 0.65 }, { item: "無聲覆羽", chance: 0.40 }]
+
+# ───────── 守層 Boss：懸臺雙仁王 ─────────
+boss_spec:
+  boss_id: "boss-floor-088-twin-stage-guardians"
+  name_zh: "懸臺雙仁王"
+  name_en: "The Twin Guardians of the Hanging Stage"
+  individuals:
+    - { id: "roarer", name_zh: "吼王", initial_role: "open" }
+    - { id: "silent", name_zh: "默王", initial_role: "closed" }
+  body: { height_m: 6.0, walk_speed_m_s: 2.2, footstep_interval_s: 1.1, turn_rate_deg_s: 70 }
+  hp:
+    bars_total: 9
+    bars_each: 4
+    bars_shared: 1
+    hp_per_bar_48_raid: 1900000
+    total_hp_48_raid: 17100000
+  weak_points:
+    - { name: "木骨關節", condition: "打擊屬性", damage_mult: 1.25 }
+    - { name: "吼後回縮的胸腔", condition: "開口吼之後 3.0 s", damage_mult: 1.5 }
+    - { name: "反擊落空後的背部", condition: "返掌落空之後 2.0 s", damage_mult: 1.5 }
+  balance_rule:
+    name_zh: "均衡"
+    applies_in_phases: [1, 2]
+    enrage_when: "兩尊已損失的血量相差超過 1.0 條"
+    enraged: "血量較多的一尊"
+    enrage_effect: { attack_interval_mult: 0.65, damage_mult: 1.0, telegraph_mult: 1.0 }
+    ends_when: "差距回到 1.0 條以內"
+  phase_gate_rule:                            # 回應 2026-12-21 回報第 17 項
+    name_zh: "鎖階"
+    rule: "兩尊都打完該階段的 2 條血才轉階。先打完的一尊胸腹鋼殼扣合，血量停在階段邊界、不再受傷，但照常出招。"
+    locked_one_enrages: false
+    interaction_with_balance: "鎖階時兩尊最多差 2 條；另一尊在本階段還沒打掉 1 條時，差距超過 1 條，依均衡規則由血量較多的那一尊狂暴。"
+    intended_play: "先打完的那一組留人牽制，其餘去支援另一組"
+  attack_interval_s: { phase_1: 4.5, phase_2: 3.8, phase_3: 3.2 }
+  phases:
+    - phase: 1
+      bars_each: [1, 2]
+      roles: "吼王開口，默王閉口"
+    - phase: 2
+      bars_each: [3, 4]
+      roles: "每次交位後開閉對調"
+      swap:
+        id: "exchange"
+        name_zh: "交位"
+        first: "進入第二階段時"
+        repeat_every_s: 45.0
+        duration_s: 6.0
+        telegraph: "兩尊同時後退一步，背部相抵"
+        rotation: "背靠背轉半圈或一整圈（各 50%），期間腳下揚起的霜遮住 1.5 s"
+        after: "站位可能互換，也可能回到原位；開閉一定對調"
+        clasp_sounds: { closing: "喀，0.08 s", opening: "鏘——，0.4 s", order: "隨機，間隔 0.5 s" }
+        only_reliable_tell: "下顎的開閉與下顎鋼扣的聲音"
+    - phase: 3
+      bars_shared: [9, 9]
+      roles: "兩尊都不開口、不架勢；均衡與鎖階都不再適用"
+      transition:
+        id: "pull_pillar"
+        name_zh: "拔柱"
+        duration_s: 8.0
+        vulnerable: true
+        result: "各拔起外緣一根支柱當棍（長 9.0 m、鋼芯直徑 0.45 m）；舞台在 4.0 s 內向外緣傾斜 8 度"
+  moves:
+    - id: "open_roar"
+      name_zh: "開口吼"
+      user: "開口者"
+      phases: [1, 2]
+      telegraph_s: 1.5
+      telegraph: "吸氣，胸腔木骨撐開，喉部鋼片的哨音由低升高"
+      hitbox: { shape: "cone", angle_deg: 120, radius_m: 22.0 }
+      damage: { raid: 1300, pct_of_reference_hp: 6 }
+      effect: "擊退 9 m（結霜檜木，摩擦係數 0.55）；盾衛壓低重心可頂住"
+      guardable: true
+      parryable: false
+      recovery_s: 3.0
+      counter: "走出扇形；吼完胸腔回縮 3 s，Switch"
+    - id: "arm_sweep"
+      name_zh: "橫臂掃"
+      user: "開口者"
+      phases: [1, 2]
+      telegraph_s: 0.9
+      telegraph: "右肩後拉，肩關節鋼板摩擦出聲"
+      hitbox: { shape: "arc", angle_deg: 150, radius_m: 7.5 }
+      damage: { raid: 6300, pct_of_reference_hp: 29 }
+      guardable: true
+      parryable: true
+      recovery_s: 1.0
+      counter: "盾衛格擋後 Switch"
+    - id: "closed_guard"
+      name_zh: "閉口架"
+      user: "閉口者"
+      phases: [1, 2]
+      telegraph_s: 0.8
+      telegraph: "下顎鋼扣『喀』一聲，雙臂交叉，雙肩下沉"
+      stance_duration_s: 4.0
+      stance_cooldown_s: 3.0
+      front_arc_deg: 140
+      damage: { raid: 0, pct_of_reference_hp: 0 }
+      effect: "架勢期間正面受擊觸發返掌；側面與背後可正常輸出"
+      counter: "正面停手，繞側背"
+    - id: "return_palm"
+      name_zh: "返掌"
+      user: "閉口者"
+      phases: [1, 2]
+      telegraph_s: 0.8
+      telegraph: "正面受擊後，交叉的雙臂向外彈開"
+      hitbox: { shape: "box", length_m: 5.0, width_m: 3.0 }
+      damage: { raid: 9300, pct_of_reference_hp: 43 }
+      guardable: true
+      parryable: true
+      recovery_s: { whiffed_or_parried: 2.0, hit: 0.8 }
+      counter: "由一人刻意引出後彈反或後撤；落空後背部露出 2 s"
+    - id: "stomp_break"
+      name_zh: "踏破"
+      user: "兩尊皆有"
+      phases: [1, 2]
+      telegraph_s: 1.2
+      telegraph: "抬腳到大腿水平；落點的木板先發出走音的悶響"
+      hitbox: { shape: "circle", radius_m: 4.0 }
+      break_radius_m: 1.5
+      damage: { raid: 4700, pct_of_reference_hp: 22 }
+      effect: "踏破落點周圍的木板；範圍內的人墜落"
+      guardable: false
+      parryable: false
+      recovery_s: 1.2
+      counter: "聽到腳下板聲變悶就離開"
+    - id: "twin_stomp"
+      name_zh: "雙踏"
+      user: "兩尊同時"
+      phases: [2]
+      telegraph_s: 1.5
+      telegraph: "兩尊同時抬腳，兩者之間的木板依序悶響"
+      hitbox: { shape: "line_between_guardians", width_m: 3.2 }
+      damage: { raid: 6500, pct_of_reference_hp: 30 }
+      effect: "踏破兩尊之間的一整排木板（樑線上的板除外）"
+      guardable: false
+      parryable: false
+      recovery_s: 1.5
+      counter: "離開兩尊的連線"
+    - id: "pillar_sweep"
+      name_zh: "柱棍橫掃"
+      user: "兩尊皆有"
+      phases: [3]
+      telegraph_s: 1.2
+      telegraph: "棍尾拖過木板，沿途的板連續鳴響"
+      hitbox: { shape: "arc", angle_deg: 200, radius_m: 11.0, safe_inner_radius_m: 2.5 }
+      damage: { raid: 10400, pct_of_reference_hp: 48 }
+      effect: "擊退 10 m；掃斷行經的欄杆"
+      guardable: true
+      parryable: false
+      recovery_s: 1.4
+      counter: "貼近握把一側的內圈，或退出棍長之外"
+    - id: "pillar_slam"
+      name_zh: "柱棍搗地"
+      user: "兩尊皆有"
+      phases: [3]
+      telegraph_s: 1.5
+      telegraph: "舉棍過頂"
+      hitbox: { shape: "line", length_m: 14.0, width_m: 2.4 }
+      damage: { raid: 11700, pct_of_reference_hp: 54 }
+      effect: "搗破直線上的木板（樑線上的板除外）"
+      guardable: false
+      parryable: false
+      recovery_s: 3.0                         # 棍陷在板裡
+      counter: "側移；棍陷板中 3 s 是最後階段的 Switch 窗口"
+  arena:
+    name_zh: "坂頂奧舞台"
+    size_m: { x: 48.0, y: 48.0 }
+    board_cell_m: 1.6                         # 30 × 30 格
+    beam_line_every_n_cells: 3
+    beam_line_rule: "樑線上的板踏不破、搗不破，場地因此不會被破洞切成孤島"
+    max_broken_fraction: 0.35                 # 達上限後招式仍有傷害，但不再破板
+    holes: { permanent: true, fall_height_m: 5.0, fall_damage_pct: 12, climb_back_s: 20.0, service_ladders: 4 }
+    railing: { height_m: 1.1, segment_m: 4.0, broken_by: ["pillar_sweep"] }
+    board_friction: 0.55
+    tilt:
+      phase: 3
+      angle_deg: 8.0
+      ramp_s: 4.0
+      direction: "向外緣下沉"
+      standing: "摩擦係數 0.55 大於 tan(8°)=0.14，站立與行走不會自己滑動"
+      knockback_slide_mult: { downhill: 1.6, uphill: 0.6 }
+    death_condition: "只有從欄杆缺口滑出舞台才會墜落死亡；缺口由柱棍橫掃事先造成"
+    footstep_audio: "兩尊每一步都踩響木板（響度 100），位置聽得出來"
+    crystals: "未設反結晶區"
+  drops:
+    common:
+      - { item: "霜檜芯材", quantity: [4, 7], chance: 1.0 }
+      - { item: "仁王鋼鉚片", quantity: [3, 6], chance: 0.85 }
+    col_share_per_player: 16000
+    last_attack_bonus:
+      item_id: "item-f088-la-guardian-waist-rope"
+      name_zh: "仁王腰繩"
+      name_en: "Guardian's Waist Rope"
+      slot: "腰部飾品"
+      tier_leap_check: 0
+      effects: ["被擊退的距離 −25%", "在斜面上被擊退後的滑行距離 −30%"]
+      no_attack_bonus: true
+  solo_demo:                                  # docs/demos/floor-088 單人 Demo 的縮放
+    hp_per_bar: 32000
+    total_hp: 288000
+    damage_scale: 0.55
+    damage:                                   # raid 數值 × 0.55 取整到百位
+      open_roar: 700
+      arm_sweep: 3500
+      return_palm: 5100
+      stomp_break: 2600
+      twin_stomp: 3600
+      pillar_sweep: 5700
+      pillar_slam: 6400
+    attack_token: "同一時間只有一尊在出招；一尊的攻擊判定結束到另一尊開始前搖之間，至少間隔 1.0 s（第二階段 0.6 s、第三階段 0.4 s）。閉口架不佔用。"
+    spacing: "開口者保持 8–14 m；閉口者逼近到 5 m 內再架勢"
+    exchange_every_s: 35.0
+    arena_size_m: { x: 40.0, y: 40.0 }        # 25 × 25 格
+    service_ladders: 2
+    climb_back_s: 8.0
+    fall_damage_pct: 12
+    potions: { count: 5, heal_pct: 30, over_s: 6.0 }
+    crystal: { count: 1, heal_pct: 100 }
+    on_death: "回到當前階段開頭；破洞與欄杆缺口保留，兩尊血量回到該階段起始值"
+    target_duration_min: [6, 9]
+
+# ───────── 報酬與物價 ─────────
+rewards:
+  quests:
+    - quest_id: "quest-f088-quiet-board-road"
+      common: { exp: 24000, col: 24000, items: [{ item: "星海共振晶體", quantity: 2 }] }
+      branch:
+        sung: [{ item: "薄底聽板靴墊", effect: "踩木板的響度 −15" }]
+        wedged: [{ item: "坂口常夜燈", effect: "燈籠免租金；千門坂吊燈座全數點亮" }]
+    - quest_id: "quest-f088-board-changer"
+      common: { exp: 15000, col: 13000, items: [{ item: "調音鍵", quantity: 1 }] }
+      branch:
+        kiln: [{ item: "木片", effect: "每日補給 6 片" }]
+        sold: [{ item: "Col", quantity: 6000 }, { item: "燈籠租金", effect: "−25%" }]
+    - quest_id: "quest-f088-moment-before-bell"
+      common: { exp: 15000, col: 14000, items: [] }
+      branch:
+        by_count: [{ item: "數息繩", effect: "介面顯示目前數到幾與下一響的時間" }]
+        on_request: [{ item: "紅燈號", effect: "請求加撞一響，冷卻 90 s" }]
+  tier_leap_check: 0                          # 全部報酬都不是武器防具，不提高攻防數值
+
+economy:
+  inn_night_col: 9600                         # 霜宿；第九幕範圍 8,500–14,000
+  prices_col:
+    lantern_rent: 1200
+    lantern_deposit: 3000
+    hooded_lantern_extra: 200
+    lamp_oil: 400
+    hemp_rope_bundle: 900
+    new_nightingale_board: 2600
+    wood_chips_x6: 0
+  price_modifiers:
+    - { flag: "flag_f088_quiet_road_method", value: "sung", effect: "坂口補給品 +10%" }
+    - { flag: "flag_f088_old_boards", value: "sold", effect: "新板 +50%；燈籠租金 −25%" }
+    - { weather: "hoarfrost_mist", effect: "燈籠押金 +1000" }
+
+# ───────── world_flags ─────────
+world_flags:
+  - id: "flag_f088_first_sight_stage"
+    type: "bool"
+    set_by: "第一次踏上霜檜懸臺寺大舞台"
+    effect: "解鎖支線《鐘前一刻》；澄多一段對白"
+  - id: "flag_f088_board_reading_learned"
+    type: "bool"
+    set_by: "quest-f088-board-changer"
+    effect: "輕步時 3 m 內板況可用看的"
+  - id: "flag_f088_old_boards"
+    type: "enum"
+    values: ["kiln", "sold"]
+    set_by: "quest-f088-board-changer"
+    effect: "宗次是否繼續給木片；新板與燈籠價格"
+  - id: "flag_f088_bell_rope_replaced"
+    type: "bool"
+    set_by: "quest-f088-moment-before-bell"
+    effect: "澄與宗次的對白；鐘不會再因斷繩而延誤"
+  - id: "flag_f088_bell_mode"
+    type: "enum"
+    values: ["by_count", "on_request"]
+    default: "by_count"
+    set_by: "quest-f088-moment-before-bell"
+    effect: "鐘的遮蔽時間 8 s 或 5 s；是否可用紅燈號加撞"
+  - id: "flag_f088_scouts_returned"
+    type: "bool"
+    set_by: "quest-f088-moment-before-bell"
+    effect: "由良的對白"
+  - id: "flag_f088_board_survey_done"
+    type: "bool"
+    set_by: "quest-f088-quiet-board-road 第二幕"
+    effect: "由良提出打楔；主線進入選擇"
+  - id: "flag_f088_quiet_road_method"
+    type: "enum"
+    values: ["sung", "wedged"]
+    set_by: "quest-f088-quiet-board-road 第二幕"
+    effect: "萬板原聲景、啞路是否存在、三名 NPC 的態度、坂口物價、千門坂照明"
+  - id: "flag_f088_quiet_road_open"
+    type: "bool"
+    set_by: "quest-f088-quiet-board-road 第三幕"
+    effect: "封坂繩解開，千門坂開放"
+  - id: "flag_f088_twin_guardians_defeated"
+    type: "bool"
+    set_by: "擊敗懸臺雙仁王"
+    effect: "登層鋼柱開門；第 89 層轉移門解鎖"
+
+# ───────── Demo v0.1（docs/demos/floor-088/）─────────
+demo_v0_1:
+  design_doc: ".nightly/design/f088-demo-design.md（不入 Git）"
+  coordinates: "見 map.yaml 的 demo_v0_1；x 東、y 北、z 上"
+  fixed_conditions: { weather: "stratosphere_clear", time: "破曉後，太陽在東南東、仰角 10 度", bell_mode: "by_count" }
+  player:
+    level: 110
+    hp_max: 21582
+    eye_height_m: 1.6
+    collider_radius_m: 0.35
+    speed_m_s: { sneak: 1.2, walk: 2.4, run: 4.8 }
+    wood_chips: 6
+    lantern: "在坂口由由良借出，光照半徑 9 m"
+  field:
+    ellipse: { center: [-10.0, 338.0], semi_axis_x: 84.0, semi_axis_y: 92.0 }
+    bowl_center: [-10.0, 330.0]
+    height_function: "rho = 以 bowl_center 為心、依橢圓半軸正規化的距離（0–1）；phi = 相對 bowl_center 的方位角（北為 +90 度）；edge = 10 + 2*sin(phi)；h = edge * rho^1.25；plate_top_z = floor(h / 0.2) * 0.2"
+    plate_cell_m: { x: 0.9, y: 1.8 }
+    seed: 88
+    stone_share:
+      east_rim_band: { where: "x > 54", share: 0.80 }
+      bowl_core: { where: "rho < 0.35", share: 0.10 }
+      frost_band: { where: "y > 395", share: 0.25 }
+      elsewhere: { share: 0.28 }
+      clustering: "以 5.4 m 網格的值雜訊成團，不要逐片獨立抽樣"
+    frost_muffled_share: { frost_band: 0.55, elsewhere: 0.05 }
+    safe_radius_from_steps_m: 30.0            # 石階口周圍沒有怪物
+    stone_chain_east:                         # 東緣石徑：線兩側 0.9 m 內的板一律是石板，缺口處是木板
+      polyline: [[14.0, 256.0], [40.0, 270.0], [60.0, 300.0], [64.0, 350.0], [56.0, 392.0], [30.0, 416.0], [4.0, 428.0]]
+      wood_gaps: [{ center: [62.0, 322.0], length_m: 5.4 }, { center: [61.0, 368.0], length_m: 5.4 }, { center: [42.0, 405.0], length_m: 7.2 }]
+    stone_islands_centre:                     # 窪心石島：半徑 2.7 m 內是石板
+      radius_m: 2.7
+      centers: [[10.0, 270.0], [0.0, 296.0], [-12.0, 318.0], [-6.0, 356.0], [2.0, 378.0], [4.0, 412.0]]
+    survey_markers: [[28.0, 282.0], [-22.0, 336.0], [8.0, 398.0]]
+    detuned_plates:                           # 取最近的一片板並強制為木板
+      - { pos: [24.0, 276.0], state: "detuned_sharp" }
+      - { pos: [33.0, 286.0], state: "detuned_flat" }
+      - { pos: [21.0, 290.0], state: "detuned_sharp" }
+      - { pos: [36.0, 277.0], state: "detuned_sharp" }
+      - { pos: [-18.0, 330.0], state: "detuned_flat" }
+      - { pos: [-28.0, 340.0], state: "detuned_sharp" }
+      - { pos: [-14.0, 344.0], state: "detuned_flat" }
+      - { pos: [-30.0, 328.0], state: "detuned_flat" }
+      - { pos: [-22.0, 347.0], state: "detuned_sharp" }
+      - { pos: [4.0, 392.0], state: "detuned_sharp" }
+      - { pos: [14.0, 402.0], state: "detuned_sharp" }
+      - { pos: [2.0, 405.0], state: "detuned_sharp" }
+      - { pos: [15.0, 392.0], state: "detuned_flat" }
+      - { pos: [9.0, 408.0], state: "detuned_sharp" }
+    nest_plates: [[30.0, 275.0], [-25.0, 331.0], [-16.0, 339.0], [-9.0, 326.0], [-34.0, 345.0], [-2.0, 318.0], [-20.0, 312.0], [11.0, 395.0], [20.0, 352.0]]
+    mites_per_nest: 4
+    weasel_packs:
+      - { id: "pack-a", size: 3, patrol_center: [-62.0, 318.0], patrol_radius_m: 16.0 }
+      - { id: "pack-b", size: 3, patrol_center: [40.0, 374.0], patrol_radius_m: 14.0 }
+    owl: { perch: [0.0, 446.0, 17.2], hearing_radius_m: 55.0 }
+    wedge_route_plates: 12                    # 選打楔時，三番石標到北出口之間變成啞板的片數
+  thousand_gates:
+    ambush: { weasels: 2, pos: [-36.0, 506.0], trigger_distance_m: 9.0 }
+    lamps_lit_by_default: "第 0–1 段的前 30 m，以及第 2–3 段"
+    lamps_lit_if_wedged: "全部"
+  boss: "見 boss_spec.solo_demo"
+  save_key: "sao100_f088_demo_v1"
+  debug_handle: "window.__f088"

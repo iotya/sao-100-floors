@@ -1,0 +1,596 @@
+# 第 88 層空間拓撲與座標規格（Floor 88 Spatial Map Spec）
+# 座標系：原點 = 樓層圓盤中心，x 向東、y 向北、z 向上（單位：公尺）
+# 高度一律寫 floor_z（可行走地面）與 top_z（結構頂部）
+# AI 協作草案：全部座標、尺寸、路線長度皆為提案值，沒有實機量測；待層主 @iotya 審校。
+floor: 88
+map_version: "1.0-draft"
+name_zh: "第 88 層：懸臺千門"
+name_en: "Floor 88: Thousand-Gate Hanging Stage"
+strata_act: 9
+human_curator: "@iotya"
+ai_assisted: true
+ai_role: "依層主在認領 Issue #625 定下的四個區域（門前町、懸臺寺、萬板原、千門坂）與 v0.1 README 的拓撲，提出全部座標、標高、路線與 Demo 壓縮配置"
+human_reviewed: false
+
+coordinate_system:
+  origin: "樓層圓盤中心 (0, 0, 0)"
+  axes: "x 向東、y 向北、z 向上（公尺）"
+  z_zero: "第 88 層主鉚接鋼鐵底板頂面"
+  gltf_axes: "X = 東、Y = 上、-Z = 北"
+
+dimensions:
+  diameter_m: 1650.0
+  radius_m: 825.0
+  ceiling_z_m: 240.0               # 對齊 environment.yaml sky_dome_ceiling_height_m；＝第 89 層底盤底面
+  floor_89_radius_m: 800.0         # 依 floors/INDEX.md，第 89 層直徑 1.60 km；半徑 800–825 m 的外圈頭頂沒有底盤
+  steel_visibility_percent: 90
+  lowest_walkable_z_m: 6.0         # 霜崖灣鋼裙
+  highest_walkable_z_m: 150.0      # 坂頂奧舞台
+
+# 整層的地勢：東南低、東北高。玩家從東南角的轉移門出發，沿東緣往北走到主寺，
+# 折進內陸穿過萬板原的窪地，再繞著東北角的岩峰盤上坂頂。
+terrain_profile:
+  summary: "坡道（24→58）→ 大舞台（64）→ 下到梯原窪底（30）→ 坂口（72）→ 盤山到坂頂奧舞台（150）"
+  main_line_stations:
+    - { station: "轉移門廣場", pos: { x: 540.0, y: -540.0 }, floor_z: 24.0 }
+    - { station: "山門", pos: { x: 700.0, y: -240.0 }, floor_z: 58.0 }
+    - { station: "大舞台", pos: { x: 804.0, y: -190.0 }, floor_z: 64.0 }
+    - { station: "萬板原石階口", pos: { x: 600.0, y: -150.0 }, floor_z: 44.0 }
+    - { station: "鳴板窪窪底", pos: { x: 380.0, y: 60.0 }, floor_z: 30.0 }
+    - { station: "坂口燈棚", pos: { x: 414.0, y: 318.0 }, floor_z: 72.0 }
+    - { station: "回望隙", pos: { x: 610.0, y: 322.0 }, floor_z: 127.0 }
+    - { station: "坂頂奧舞台", pos: { x: 650.0, y: 512.0 }, floor_z: 150.0 }
+
+zones:
+  - id: "monzen-town"
+    sub_zone_id: "floor-088-monzen-town"
+    name_zh: "懸臺門前町"
+    name_en: "Monzen Slope Town"
+    type: "main_town"
+    zone_tag: "safe_zone"
+    safe_zone: true
+    recommended_level: "108-112"
+    center: { x: 620.0, y: -390.0 }
+    floor_z_range: [24.0, 58.0]
+    note: "沿東緣岩脊而建的坡道商店街，全長約 314 m、爬升 34 m（平均坡度 10.8%），石板坡道與三段石階交替。下半段只有西側有町屋，東側是崖邊欄杆，看得到霜崖灣與大舞台；上半段兩側町屋夾道，看不到崖外。"
+    landmarks:
+      - name: "轉移門廣場"                    # 60×45 m，南與西有兩層町屋圍合，東北角開向坡道
+        pos: { x: 540.0, y: -540.0, floor_z: 24.0 }
+        size_m: { x: 60.0, y: 45.0 }
+      - name: "下層階梯亭（第 87 層樓梯出口）"   # 石造小亭，梯口朝北
+        pos: { x: 512.0, y: -556.0, floor_z: 24.0 }
+      - name: "旅店「霜宿」"
+        pos: { x: 566.0, y: -476.0, floor_z: 29.0 }
+      - name: "見晴欄（崖邊欄杆，第一次看到大舞台全貌）"
+        pos: { x: 600.0, y: -452.0, floor_z: 31.0 }
+      - name: "板屋（修板匠檜垣宗次的工坊）"      # 敞口工坊 12×9 m，門口立著板架
+        pos: { x: 602.0, y: -404.0, floor_z: 37.0 }
+      - name: "板窯（燒舊板的窯，在板屋後院）"
+        pos: { x: 590.0, y: -396.0, floor_z: 37.0 }
+      - name: "山門前岔口（往寺、往町外石階）"
+        pos: { x: 672.0, y: -268.0, floor_z: 54.0 }
+
+  - id: "frost-hinoki-temple"
+    sub_zone_id: "floor-088-temple-precinct"
+    name_zh: "霜檜懸臺寺"
+    name_en: "Frost-Hinoki Hanging Stage Temple"
+    type: "temple_landmark"
+    zone_tag: "safe_zone"
+    safe_zone: true
+    recommended_level: "108-112"
+    center: { x: 750.0, y: -205.0 }
+    floor_z_range: [58.0, 66.0]
+    note: "岩岬頂上的主寺。本堂朝東，大舞台從本堂東側整個懸出崖外，東半段越過圓盤外緣。"
+    landmarks:
+      - name: "山門"                          # 12×8 m，高 11 m
+        pos: { x: 700.0, y: -240.0, floor_z: 58.0 }
+        size_m: { x: 12.0, y: 8.0, z: 11.0 }
+      - name: "寺境（石板中庭）"
+        pos: { x: 724.0, y: -208.0, floor_z: 62.0 }
+        size_m: { x: 44.0, y: 44.0 }
+      - name: "鐘樓（梵鐘與撞木；敲鐘人澄的位置）"  # 建在中庭西北的土台上，鐘口離地 2.2 m
+        pos: { x: 704.0, y: -186.0, floor_z: 66.0 }
+        size_m: { x: 7.0, y: 7.0, z: 9.0 }
+      - name: "守鐘寮（敲鐘人的住處）"
+        pos: { x: 698.0, y: -192.0, floor_z: 64.0 }
+      - name: "本堂"                          # 外陣是開放柱廊，玩家從這裡穿到舞台
+        pos: { x: 762.0, y: -190.0, floor_z: 64.0 }
+        size_m: { x: 30.0, y: 34.0, z: 18.0 }
+      - name: "大舞台"                        # 48×36 m；崖線在 x = 780，圓盤外緣在 x ≈ 803，東側 25 m 懸在外緣之外
+        pos: { x: 804.0, y: -190.0, floor_z: 64.0 }
+        size_m: { x: 48.0, y: 36.0 }
+        outside_rim_allowed: true
+      - name: "大舞台北欄（看得到整條路與終點）"
+        pos: { x: 804.0, y: -173.0, floor_z: 64.0 }
+      - name: "北袖門（寺境北側小門，接町外石階的第一個平台）"
+        pos: { x: 716.0, y: -184.0, floor_z: 62.0 }
+    stage_structure:
+      deck_z: 64.0
+      column_grid: { columns_x: 7, columns_y: 5, spacing_m: { x: 8.0, y: 9.0 } }   # 35 根立柱
+      column: { wood_wrap_diameter_m: 0.9, steel_core_diameter_m: 0.55, core: "艾恩葛朗特本體的鉚接鋼柱，外包檜木" }
+      tie_beam_levels_z: [58.0, 52.0, 46.0]     # 橫向貫材三層，不用釘子，以楔固定
+      ledges_z: [56.0, 48.0, 40.0]              # 崖面三級岩階，立柱站在上面；再往外是圓盤外掛桁架
+      railing_height_m: 1.1
+
+  - id: "pillar-forest-service-level"
+    sub_zone_id: "floor-088-pillar-forest"
+    name_zh: "立柱林檢修層"
+    name_en: "Pillar-Forest Service Level"
+    type: "hidden_area"
+    zone_tag: "safe_zone"
+    safe_zone: true
+    recommended_level: "108-112"
+    outside_rim_allowed: true
+    center: { x: 800.0, y: -190.0 }
+    floor_z: 46.0
+    top_z: 62.0
+    size_m: { x: 44.0, y: 32.0 }
+    entry: { name: "本堂北側檢修梯口", pos: { x: 770.0, y: -170.0, floor_z: 64.0 } }
+    note: "大舞台板面下的檢修梯與兩層鋼格柵走道（z = 52、46）。檜木外皮剝落的立柱露出成排鉚釘，是本層最近的鋼鐵視覺錨點。木結構有短回音。"
+
+  - id: "frost-cliff-bay"
+    sub_zone_id: "floor-088-frost-cliff-bay"
+    name_zh: "霜崖灣"
+    name_en: "Frost Cliff Bay"
+    type: "rim_apron"
+    zone_tag: "field"
+    safe_zone: false
+    recommended_level: "108-112"
+    center: { x: 700.0, y: -400.0 }
+    floor_z: 6.0
+    note: "門前町東側的岩崖向內凹，崖下到圓盤外緣之間最寬約 87 m，只有裸露的鉚接鋼裙與外緣護欄，沒有岩土。從轉移門廣場望向大舞台的視線就是越過這片鋼裙。目前不設路線，v1.0 只當景觀。"
+
+  - id: "myriad-board-plain"
+    sub_zone_id: "floor-088-myriad-board-plain"
+    name_zh: "萬板原"
+    name_en: "Myriad-Board Plain"
+    type: "field"
+    zone_tag: "field"
+    safe_zone: false
+    recommended_level: "108-111"
+    bounds: { x_min: 60.0, x_max: 640.0, y_min: -150.0, y_max: 330.0 }
+    floor_z_range: [30.0, 72.0]
+    plate: { size_m: { x: 0.9, y: 1.8, z: 0.2 }, surface_count_estimate: 120000 }   # 每片一疊大，表層約 12 萬片
+    note: "石板與鶯張木板堆疊成的梯原，每片板比鄰片高或低 0.2 m。中央是窪地，南北兩側往上疊。板的音高隨標高上升：整片原野分成 12 個音高帶，每帶高差 3.5 m（規則見 design-spec.yaml 的 board_acoustics）。"
+    sub_areas:
+      - id: "east-stone-fringe"
+        name_zh: "東緣石階帶"
+        center: { x: 560.0, y: -60.0 }
+        floor_z_range: [40.0, 46.0]
+        note: "石板佔七成以上，離鐘樓 200 m 內，怪物不靠近。新手試音、修板匠午歇都在這裡。"
+      - id: "singing-hollow"
+        name_zh: "鳴板窪"
+        center: { x: 380.0, y: 60.0 }
+        radius_m: 130.0
+        floor_z_range: [30.0, 43.0]
+        note: "全原最低處，低音板最多，聲音傳得最近；霜苔潮濕，板隙蟲的巢也最密。"
+      - id: "west-terraces"
+        name_zh: "西梯"
+        center: { x: 170.0, y: 110.0 }
+        floor_z_range: [40.0, 58.0]
+        note: "木板佔九成，聽板鼬的巢「鼬壘」在 (150, 120)。攻略路線避開這一側，把它當引怪的去處。"
+      - id: "under-slope-frost-band"
+        name_zh: "坂下霜帶"
+        center: { x: 400.0, y: 250.0 }
+        floor_z_range: [55.0, 72.0]
+        note: "岩峰的陰影整天罩著，板面霜厚、音悶、偏滑。坂口門楣上的簷鴞看得到這一帶。"
+    landmarks:
+      - name: "石階口（町外石階的終點；試音架）"
+        pos: { x: 600.0, y: -150.0, floor_z: 44.0 }
+      - name: "一番石標"
+        pos: { x: 520.0, y: -40.0, floor_z: 40.0 }
+      - name: "二番石標（窪底）"
+        pos: { x: 380.0, y: 60.0, floor_z: 30.0 }
+      - name: "三番石標"
+        pos: { x: 410.0, y: 240.0, floor_z: 58.0 }
+      - name: "鼬壘（聽板鼬巢區）"
+        pos: { x: 150.0, y: 120.0, floor_z: 48.0 }
+
+  - id: "slope-mouth-lantern-sheds"
+    sub_zone_id: "floor-088-slope-mouth"
+    name_zh: "坂口燈棚"
+    name_en: "Slope-Mouth Lantern Sheds"
+    type: "outpost"
+    zone_tag: "safe_zone"
+    safe_zone: true
+    recommended_level: "108-112"
+    center: { x: 414.0, y: 318.0 }
+    floor_z: 72.0
+    radius_m: 30.0
+    note: "千門坂第一座門前的石板前庭與三間燈籠棚，本層唯一的城外據點。燈籠商由良圭在此出借燈籠、賣補給；夜裡棚前的燈架上，每一盞沒還回來的燈籠對應一盞亮著的燈。"
+    landmarks:
+      - name: "第一門（門楣是簷鴞的棲位）"
+        pos: { x: 420.0, y: 324.0, floor_z: 72.0 }
+      - name: "夜燈架"
+        pos: { x: 408.0, y: 310.0, floor_z: 72.0 }
+
+  - id: "thousand-gate-slope"
+    sub_zone_id: "floor-088-thousand-gate-slope"
+    name_zh: "千門坂"
+    name_en: "Thousand-Gate Slope"
+    type: "labyrinth"
+    zone_tag: "labyrinth"
+    safe_zone: false
+    recommended_level: "110-112"
+    crag_center: { x: 560.0, y: 440.0 }       # 東北角的岩峰，北面與東面被圓盤外緣切成斷崖
+    floor_z_range: [72.0, 150.0]
+    gate: { count_estimate: 1000, spacing_m: 1.2, clear_width_m: 3.2, clear_height_m: 3.6, post_diameter_m: 0.36 }
+    lamp_socket_every_n_gates: 8
+    path_length_m: 1199.0
+    path_rise_m: 78.0
+    average_grade_percent: 6.5
+    note: "約一千座朱紅門連成的隧道參道，順時針繞岩峰一圈半到坂頂。路面是夯實碎石與石板，沒有鶯張板。風鳴蓋過腳步與前搖音，規則見 design-spec.yaml 的 wind_masking。"
+    segments:
+      - id: "wind-mouth"
+        name_zh: "風口段"
+        from_to: "坂口 → 北崖"
+        length_m: 403.0
+        floor_z_range: [72.0, 97.0]
+        exposure: "迎西北風，風鳴最強"
+      - id: "cliff-gallery"
+        name_zh: "懸門廊"
+        from_to: "北崖 → 東崖"
+        length_m: 212.0
+        floor_z_range: [97.0, 115.0]
+        exposure: "門柱基座鎖在崖面鋼樑上，腳下是外緣；中途從奧舞台的立柱底下穿過，抬頭看得到 41 m 上方的板面"
+      - id: "still-gates"
+        name_zh: "靜門段"
+        from_to: "東崖 → 南面"
+        length_m: 242.0
+        floor_z_range: [115.0, 132.0]
+        exposure: "背風，風鳴最弱；回望隙在這一段"
+      - id: "summit-turn"
+        name_zh: "上段"
+        from_to: "南面 → 坂頂"
+        length_m: 342.0
+        floor_z_range: [132.0, 150.0]
+        exposure: "再次迎風，走出最後一門風鳴即停"
+    wind_gaps:                                 # 風隙：門列中斷 6–10 m 的缺口，可以休整，也是簷鴞與鼬的出沒處
+      - { id: "gap-north", name_zh: "北崖隙", pos: { x: 556.0, y: 600.0, floor_z: 97.0 } }
+      - { id: "gap-lookback", name_zh: "回望隙", pos: { x: 610.0, y: 322.0, floor_z: 127.0 } }
+      - { id: "gap-west", name_zh: "西肩隙", pos: { x: 466.0, y: 400.0, floor_z: 137.0 } }
+
+  - id: "inner-stage"
+    sub_zone_id: "floor-088-inner-stage"
+    name_zh: "坂頂奧舞台"
+    name_en: "Summit Inner Stage"
+    type: "boss_arena"
+    zone_tag: "labyrinth"
+    safe_zone: false
+    recommended_level: "110-112"
+    outside_rim_allowed: true
+    center: { x: 650.0, y: 512.0 }
+    floor_z: 150.0
+    size_m: { x: 48.0, y: 48.0 }
+    rotation_deg: 38.2                         # 舞台朝外的軸線方向（由正東逆時針量）
+    entry_gate: { name: "最後一門", pos: { x: 626.0, y: 492.0, floor_z: 150.0 } }
+    beam_level_z: 145.0                        # 破洞下方的立柱橫木，掉下去落在這裡
+    service_ladders: 4
+    note: "與主寺大舞台同一種立柱結構，內側一邊接岩峰，其餘三面臨空，外側 26 m 懸在圓盤外緣之外。整座舞台在半徑 800 m 以外，頭頂沒有第 89 層底盤，直接是星海。"
+
+  - id: "ascent-column"
+    sub_zone_id: "floor-088-ascent-column"
+    name_zh: "登層鋼柱"
+    name_en: "Ascent Column"
+    type: "labyrinth_tower"
+    zone_tag: "labyrinth"
+    safe_zone: false
+    center: { x: 600.0, y: 472.0 }
+    radius_m: 12.0
+    floor_z: 150.0
+    top_z: 240.0
+    note: "坂頂岩台上的鉚接鋼柱，直通第 89 層底盤，柱內是往上一層的螺旋階梯。擊敗雙仁王後柱門開啟。"
+
+  - id: "frost-hinoki-grove"
+    sub_zone_id: "floor-088-frost-hinoki-grove"
+    name_zh: "霜檜林"
+    name_en: "Frost-Hinoki Grove"
+    type: "resource_field"
+    zone_tag: "field"
+    safe_zone: false
+    recommended_level: "108-110"
+    center: { x: -250.0, y: -300.0 }
+    radius_m: 220.0
+    floor_z_range: [20.0, 46.0]
+    note: "修板匠取板材的檜木林。v1.0 只定位置與用途，林內配置未設計。"
+
+unassigned_area:
+  note: "圓盤西半與南緣（上列區域以外）尚未設計，保留給後續提交。"
+
+routes:
+  - id: "route-monzen-slope"
+    name_zh: "門前町坡道"
+    from: "monzen-town"
+    to: "frost-hinoki-temple"
+    type: "stone_slope_with_stairs"
+    width_m: 9.0
+    length_m: 314.0
+    rise_m: 34.0
+    waypoints:
+      - [548.0, -512.0, 24.0]
+      - [590.0, -440.0, 33.0]
+      - [624.0, -350.0, 44.0]
+      - [672.0, -268.0, 54.0]
+      - [700.0, -240.0, 58.0]
+  - id: "route-temple-to-stage"
+    name_zh: "山門—寺境—本堂外陣—大舞台"
+    from: "frost-hinoki-temple"
+    to: "frost-hinoki-temple"
+    type: "courtyard_and_colonnade"
+    width_m: 6.0
+    length_m: 124.0
+    rise_m: 6.0
+    waypoints:
+      - [700.0, -240.0, 58.0]
+      - [724.0, -208.0, 62.0]
+      - [762.0, -190.0, 64.0]
+      - [804.0, -190.0, 64.0]
+  - id: "route-town-stone-steps"
+    name_zh: "町外石階"
+    from: "monzen-town"
+    to: "myriad-board-plain"
+    type: "stone_stairs"
+    width_m: 4.0
+    length_m: 139.0
+    rise_m: -10.0
+    waypoints:
+      - [672.0, -268.0, 54.0]
+      - [640.0, -200.0, 50.0]      # 第一個平台；北袖門的小徑在這裡接上
+      - [600.0, -150.0, 44.0]
+  - id: "route-north-side-gate"
+    name_zh: "北袖門小徑"
+    from: "frost-hinoki-temple"
+    to: "myriad-board-plain"
+    type: "stone_path"
+    width_m: 2.4
+    length_m: 78.0
+    rise_m: -12.0
+    waypoints:
+      - [716.0, -184.0, 62.0]
+      - [640.0, -200.0, 50.0]
+  - id: "route-plain-crossing"
+    name_zh: "萬板原橫越線（基準線，不是鋪好的路）"
+    from: "myriad-board-plain"
+    to: "slope-mouth-lantern-sheds"
+    type: "open_plate_field"
+    length_m: 564.0
+    rise_m: 28.0
+    waypoints:
+      - [600.0, -150.0, 44.0]
+      - [380.0, 60.0, 30.0]
+      - [414.0, 318.0, 72.0]
+    note: "實際走法由玩家挑板決定；主線《靜板路》就是把這條線變成四十八人走得過去的路。"
+  - id: "route-thousand-gate-slope"
+    name_zh: "千門坂"
+    from: "slope-mouth-lantern-sheds"
+    to: "inner-stage"
+    type: "gate_tunnel"
+    width_m: 3.2
+    length_m: 1199.0
+    rise_m: 78.0
+    waypoints:
+      - [414.0, 318.0, 72.0]
+      - [372.0, 440.0, 80.0]
+      - [428.0, 572.0, 89.0]
+      - [556.0, 600.0, 97.0]       # 北崖隙；風口段結束
+      - [612.0, 548.0, 104.0]
+      - [652.0, 505.0, 109.0]      # 奧舞台立柱正下方
+      - [692.0, 440.0, 115.0]      # 懸門廊結束
+      - [672.0, 372.0, 121.0]
+      - [610.0, 322.0, 127.0]      # 回望隙
+      - [520.0, 336.0, 132.0]      # 靜門段結束
+      - [466.0, 400.0, 137.0]      # 西肩隙
+      - [478.0, 492.0, 142.0]
+      - [540.0, 528.0, 146.0]
+      - [596.0, 512.0, 149.0]
+      - [626.0, 492.0, 150.0]      # 最後一門
+  - id: "route-service-ladder"
+    name_zh: "檢修梯"
+    from: "frost-hinoki-temple"
+    to: "pillar-forest-service-level"
+    type: "ladder"
+    length_m: 18.0
+    rise_m: -18.0
+    waypoints:
+      - [770.0, -170.0, 64.0]
+      - [778.0, -170.0, 46.0]
+
+# 視線設計：每一條寫明在哪裡、看到什麼、為什麼。
+sightlines:
+  - id: "S1-first-sliver"
+    from: { name: "轉移門廣場東北角", pos: { x: 552.0, y: -522.0, eye_z: 25.6 } }
+    to: { name: "大舞台板面下緣", pos: { x: 804.0, y: -190.0, z: 62.0 } }
+    distance_m: 417.0
+    intent: "第一次看到星海，但只有一條：視線越過霜崖灣的鋼裙，大舞台的側影懸在崖外，板面底下的立柱之間透出星海。預告，不給全貌。"
+  - id: "S2-enclosed-upper-slope"
+    from: { name: "坡道上半段", pos: { x: 640.0, y: -320.0, eye_z: 49.6 } }
+    to: { name: "山門", pos: { x: 700.0, y: -240.0, z: 64.0 } }
+    distance_m: 100.0
+    intent: "兩側町屋夾道，崖外完全看不到，只剩坡頂的山門。把剛才那一眼收起來。"
+  - id: "S3-stage-reveal"
+    from: { name: "本堂外陣東緣，踏上板面的第一步", pos: { x: 780.0, y: -190.0, eye_z: 65.6 } }
+    to: { name: "正東星海", pos: { x: 1400.0, y: -190.0, z: 40.0 } }
+    intent: "從柱廊的暗處走到板面上，東、南、北三面同時打開：這是星海的完整揭露。舞台在第 89 層底盤的投影之外，往東沒有任何遮蔽；回頭往西抬頭，才是壓在本堂屋頂上方的底盤鋼構邊緣。"
+  - id: "S4-see-the-end"
+    from: { name: "大舞台北欄", pos: { x: 804.0, y: -173.0, eye_z: 65.6 } }
+    to: { name: "坂頂奧舞台", pos: { x: 650.0, y: 512.0, z: 150.0 } }
+    distance_m: 702.0
+    intent: "第一次看到終點：往北偏西 12 度、仰角約 7 度，另一座舞台同樣懸在外緣上。左前方是整片萬板原，紅色門列繞著岩峰露出兩段。接下來要走的路全在這一眼裡。"
+  - id: "S5-hollow-only-sound"
+    from: { name: "鳴板窪窪底", pos: { x: 380.0, y: 60.0, eye_z: 31.6 } }
+    to: { name: "坂口第一門", pos: { x: 420.0, y: 324.0, z: 76.0 } }
+    distance_m: 267.0
+    intent: "窪底四周都是往上疊的板面，主寺只剩鐘樓屋頂。往北看，第一門是梯面頂端唯一直立的紅色物件，當作導航標。眼睛能用的資訊很少，剩下的靠耳朵。"
+  - id: "S6-under-the-inner-stage"
+    from: { name: "懸門廊，奧舞台立柱正下方", pos: { x: 652.0, y: 505.0, eye_z: 110.6 } }
+    to: { name: "奧舞台板面底", pos: { x: 650.0, y: 512.0, z: 149.0 } }
+    distance_m: 39.0
+    intent: "從門柱的縫隙往上看，Boss 房的立柱與板底就在頭頂，偶爾有霜屑落下。先看到它的底，再繞半圈上去。"
+  - id: "S7-look-back"
+    from: { name: "回望隙", pos: { x: 610.0, y: 322.0, eye_z: 128.6 } }
+    to: { name: "大舞台", pos: { x: 804.0, y: -190.0, z: 64.0 } }
+    distance_m: 548.0
+    intent: "風鳴在這裡最弱。回頭往南，看得到出發的大舞台、門前町的燈與剛穿過的萬板原。"
+  - id: "S8-last-gate"
+    from: { name: "最後一門", pos: { x: 626.0, y: 492.0, eye_z: 151.6 } }
+    to: { name: "奧舞台外緣", pos: { x: 668.0, y: 527.0, z: 150.0 } }
+    distance_m: 55.0
+    intent: "走出隧道，風鳴停，視野從 3.2 m 寬一次放到三面臨空。兩尊分立左右，背後是星海。"
+
+# 上下層對齊（依樓層範本的規則；兩鄰層目前都沒有座標，屬「雙空」，以下為提案）
+vertical_alignment:
+  labyrinth_tower_to_f089: { pos: { x: 600.0, y: 472.0 }, radius_m: 12.0, note: "距圓盤中心 763 m；第 89 層半徑 800 m，塔外緣留 25 m 緩衝" }
+  stair_exit_from_f087: { pos: { x: 512.0, y: -556.0 }, note: "第 87 層尚未公布迷宮塔座標；公布後依範本規則重新對齊" }
+
+# ───────────────────────────────────────────────────────────────
+# Demo v0.1 可玩區塊（docs/demos/floor-088/ 用）
+# 座標自成一套：原點 = 轉移門中心，x 向東、y 向北、z 向上，z = 0 是轉移門廣場鋪面。
+# Three.js：X = x、Y = z、Z = -y。方位與全層地圖一致（不旋轉），距離分段壓縮。
+# ───────────────────────────────────────────────────────────────
+demo_v0_1:
+  origin_full_map: { x: 540.0, y: -540.0, floor_z: 24.0 }
+  axes: "與全層地圖同向；Three.js 用 X = x、Y = z、Z = -y"
+  main_line_length_m: 850.0                    # 含大舞台往返與三座石標
+  walk_time_note: "步行 2.4 m/s、原野輕步 1.2 m/s；不含對話與戰鬥，主線走完約 6.5–7.5 分鐘"
+  world_bounds: { x_min: -110.0, x_max: 130.0, y_min: -30.0, y_max: 670.0 }
+  ceiling_z: 216.0                             # 第 89 層底盤底面
+  floor_89_disc: { center: [-700.0, 330.0], radius_m: 770.0 }   # 底盤邊緣大致沿崖線內側；町與寺在底盤下，兩座舞台頭頂是星海
+  rim_cliff_line:                              # 東側崖線折線；線以東是外緣之外
+    - [20.0, -30.0]
+    - [20.0, 22.0]
+    - [15.0, 60.0]                             # 下半段坡道東側的崖邊欄杆
+    - [42.0, 100.0]
+    - [56.0, 140.0]
+    - [74.0, 154.0]
+    - [74.0, 190.0]
+    - [66.0, 200.0]
+    - [72.0, 250.0]
+    - [74.0, 430.0]
+    - [70.0, 560.0]
+    - [66.0, 604.0]
+    - [66.0, 660.0]
+  compression:
+    - { part: "門前町坡道", full_m: 314.0, demo_m: 122.0, ratio: 0.39 }
+    - { part: "山門到大舞台", full_m: 124.0, demo_m: 85.0, ratio: 0.69 }
+    - { part: "町外石階", full_m: 78.0, demo_m: 58.0, ratio: 0.74 }
+    - { part: "萬板原橫越線", full_m: 564.0, demo_m: 214.0, ratio: 0.38 }       # Demo 長度含繞經三座石標
+    - { part: "千門坂", full_m: 1199.0, demo_m: 249.0, ratio: 0.21 }
+    - { part: "大舞台", full_m: [48.0, 36.0], demo_m: [44.0, 36.0], ratio: 0.92 }
+    - { part: "坂頂奧舞台", full_m: [48.0, 48.0], demo_m: [40.0, 40.0], ratio: 0.83 }
+  areas:
+    - id: "d-gate-plaza"
+      full_map_ref: "monzen-town / 轉移門廣場"
+      rect: { x_min: -16.0, x_max: 16.0, y_min: -8.0, y_max: 22.0 }
+      floor_z: 0.0
+      features:
+        - { name: "轉移門", pos: [0.0, 0.0, 0.0] }
+        - { name: "出生點（面向北）", pos: [0.0, 3.0, 0.0] }
+        - { name: "下層階梯亭（裝飾，不可進入）", pos: [-12.0, -4.0, 0.0] }
+        - { name: "東北角崖邊欄杆", pos: [15.0, 18.0, 0.0] }
+    - id: "d-slope"
+      full_map_ref: "route-monzen-slope"
+      width_m: 8.0
+      centerline:
+        - [0.0, 22.0, 0.0]
+        - [8.0, 60.0, 4.2]
+        - [20.0, 100.0, 9.0]
+        - [30.0, 140.0, 14.0]
+      stair_flights:
+        - { y_range: [54.0, 60.0], rise_m: 1.4 }
+        - { y_range: [96.0, 104.0], rise_m: 2.0 }
+      features:
+        - { name: "下半段：西側町屋、東側崖邊欄杆（y 22–60）", pos: [9.0, 40.0, 2.0] }
+        - { name: "板屋（檜垣宗次）", pos: [-6.0, 80.0, 6.6] }
+        - { name: "上半段：兩側町屋夾道（y 60–140）", pos: [20.0, 100.0, 9.0] }
+    - id: "d-temple"
+      full_map_ref: "frost-hinoki-temple"
+      features:
+        - { name: "山門", pos: [31.0, 146.0, 14.5], size_m: [12.0, 8.0, 11.0] }
+        - { name: "寺境中庭", rect: { x_min: 18.0, x_max: 58.0, y_min: 152.0, y_max: 192.0 }, floor_z: 15.0 }
+        - { name: "鐘樓（澄）", pos: [26.0, 184.0, 17.0], size_m: [6.0, 6.0, 8.0] }
+        - { name: "本堂外陣（開放柱廊）", rect: { x_min: 58.0, x_max: 74.0, y_min: 156.0, y_max: 188.0 }, floor_z: 15.6 }
+        - { name: "大舞台", rect: { x_min: 74.0, x_max: 118.0, y_min: 154.0, y_max: 190.0 }, floor_z: 15.6 }
+        - { name: "星海揭露觸發點", pos: [76.0, 172.0, 15.6] }
+        - { name: "北欄觀景點（看得到終點）", pos: [100.0, 189.0, 15.6] }
+        - { name: "北袖門", pos: [38.0, 192.0, 15.0] }
+      stage_structure:
+        column_grid: { columns_x: 6, columns_y: 5, spacing_m: { x: 8.8, y: 9.0 } }   # 30 根
+        tie_beam_levels_z: [10.0, 4.0, -2.0]
+        ledges_z: [8.0, 0.0, -10.0]
+    - id: "d-stone-steps"
+      full_map_ref: "route-north-side-gate + route-town-stone-steps 後段"
+      width_m: 4.0
+      centerline:
+        - [38.0, 194.0, 15.0]
+        - [30.0, 220.0, 11.5]
+        - [14.0, 246.0, 8.0]
+      features:
+        - { name: "石階中段平台（回看大舞台立柱與鋼芯）", pos: [30.0, 220.0, 11.5] }
+    - id: "d-singing-hollow"
+      full_map_ref: "myriad-board-plain（東緣石階帶 + 鳴板窪 + 坂下霜帶的縮影）"
+      ellipse: { center: [-10.0, 338.0], semi_axis_x: 84.0, semi_axis_y: 92.0 }
+      bowl_center: [-10.0, 330.0]
+      floor_z_range: [0.0, 12.0]
+      plate_cell_m: { x: 0.9, y: 1.8 }
+      plate_count_estimate: 15000
+      height_rule: "見 design-spec.yaml demo_v0_1.field.height_function"
+      features:
+        - { name: "石階口平台與試音架", rect: { x_min: 6.0, x_max: 22.0, y_min: 246.0, y_max: 258.0 }, floor_z: 8.0 }
+        - { name: "一番石標", pos: [28.0, 282.0, 5.0] }
+        - { name: "二番石標（窪底）", pos: [-22.0, 336.0, 0.4] }
+        - { name: "三番石標", pos: [8.0, 398.0, 7.0] }
+        - { name: "鼬群甲的巡行中心（西側）", pos: [-62.0, 318.0, 6.0] }
+        - { name: "鼬群乙的巡行中心（東北）", pos: [40.0, 374.0, 6.0] }
+        - { name: "坂下霜帶（y > 395）", pos: [0.0, 410.0, 9.0] }
+        - { name: "北出口石板平台", rect: { x_min: -8.0, x_max: 8.0, y_min: 426.0, y_max: 434.0 }, floor_z: 12.0 }
+    - id: "d-slope-mouth"
+      full_map_ref: "slope-mouth-lantern-sheds"
+      rect: { x_min: -12.0, x_max: 12.0, y_min: 434.0, y_max: 446.0 }
+      floor_z: 12.0
+      features:
+        - { name: "燈籠棚（由良圭）", pos: [-8.0, 440.0, 12.0] }
+        - { name: "夜燈架（三盞亮著）", pos: [8.0, 438.0, 12.0] }
+        - { name: "第一門（簷鴞棲位，門楣高 5.2 m）", pos: [0.0, 446.0, 12.0] }
+    - id: "d-thousand-gates"
+      full_map_ref: "route-thousand-gate-slope"
+      width_m: 3.2
+      gate_spacing_m: 1.25
+      gate_count_estimate: 200
+      crag: { center: [4.0, 545.0], base_radius_m: 75.0, top_z: 42.0 }
+      centerline:
+        - [0.0, 446.0, 12.0]
+        - [-40.0, 482.0, 19.0]       # 風口段
+        - [-30.0, 530.0, 26.0]
+        - [36.0, 548.0, 34.0]        # 回望隙（朝東南開口）
+        - [30.0, 592.0, 40.0]
+        - [38.0, 624.0, 42.0]        # 最後一門，朝東
+      segments:
+        - { id: "d-wind-mouth", from_index: 0, to_index: 2, note: "風鳴最強；第 2 段中點有一處柱間伏擊" }
+        - { id: "d-still-gates", from_index: 2, to_index: 3, note: "風漸弱，東端是回望隙" }
+        - { id: "d-summit-turn", from_index: 3, to_index: 5, note: "石段；走出最後一門風鳴即停" }
+    - id: "d-inner-stage"
+      full_map_ref: "inner-stage"
+      rect: { x_min: 44.0, x_max: 84.0, y_min: 604.0, y_max: 644.0 }
+      floor_z: 42.0
+      beam_level_z: 37.0
+      attached_side: "west"                    # 西側接岩峰，北、東、南三面臨空；東側 18 m 在崖線之外
+      tilt_axis: "向東（+x）下沉 8 度"
+      features:
+        - { name: "入口", pos: [44.0, 624.0, 42.0] }
+        - { name: "吼王初始位置", pos: [70.0, 634.0, 42.0] }
+        - { name: "默王初始位置", pos: [70.0, 614.0, 42.0] }
+        - { name: "檢修梯出口（南）", pos: [48.0, 608.0, 42.0] }
+        - { name: "檢修梯出口（北）", pos: [48.0, 640.0, 42.0] }
+        - { name: "登層鋼柱（裝飾，勝利後柱門亮起）", pos: [28.0, 640.0, 42.0], radius_m: 8.0 }
+  checkpoints:
+    - { id: "cp-gate", pos: [0.0, 3.0, 0.0] }
+    - { id: "cp-stage", pos: [70.0, 172.0, 15.6] }
+    - { id: "cp-steps", pos: [14.0, 250.0, 8.0] }
+    - { id: "cp-slope-mouth", pos: [0.0, 440.0, 12.0] }
+    - { id: "cp-last-gate", pos: [36.0, 624.0, 42.0] }
+  sightlines:
+    - { id: "D1", ref: "S1-first-sliver", eye: [2.0, 4.0, 1.6], look_at: [96.0, 172.0, 13.0], distance_m: 193.0 }
+    - { id: "D3", ref: "S3-stage-reveal", eye: [78.0, 172.0, 17.2], look_at: [140.0, 172.0, 8.0] }
+    - { id: "D4", ref: "S4-see-the-end", eye: [100.0, 188.0, 17.2], look_at: [64.0, 624.0, 42.0], distance_m: 438.0 }
+    - { id: "D7", ref: "S7-look-back", eye: [36.0, 548.0, 35.6], look_at: [96.0, 172.0, 15.6], distance_m: 381.0 }
+    - { id: "D8", ref: "S8-last-gate", eye: [40.0, 624.0, 43.6], look_at: [70.0, 624.0, 45.0] }
