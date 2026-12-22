@@ -316,6 +316,6 @@ demo_v0_1:
     - { id: "seat_cabin_window", x: -43, y: 28, z: 1.7, facing_bearing_deg: 56, label: "可進入木屋的窗邊座位，窗正對棧橋盡頭" }
   distant_views:
     - { target: "湖對岸的樹線", bearing_deg: 50, distance_m: 2300 }
-    - { target: "上層（第 23 層）底盤邊緣與外圍鋼構", bearing_deg: [330, 90], distance_m: [3800, 4800], elevation_deg: [4.7, 5.9], note: "由棧橋盡頭計算；底盤高 395 m" }
+    - { target: "上層（第 23 層）底盤邊緣與外圍鋼構", bearing_deg: [330, 90], distance_m: [3680, 4850], elevation_deg: [4.0, 7.3], note: "由棧橋盡頭坐下的視點計算，從桁架底（z = 339 m）到護欄頂（z = 477 m）；底盤底面高 395 m。提案值變更（2026-12-22）：原為距離 3800–4800、仰角 4.7–5.9。v0.1 把底盤側面改為 72 m、桁架 56 m、護欄 10 m，從棧橋才看得出是鋼構，仰角隨之重算" }
     - { target: "迷宮塔", bearing_deg: 56, distance_m: 2900, note: "塔高沒有規格，v0.1 不畫" }
   out_of_scope: ["生活市集與廣場以西的村子", "森林之家 K4", "南岸湖畔", "迷宮與 Boss", "NPC、任務、怪物"]
