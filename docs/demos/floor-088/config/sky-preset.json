@@ -1,0 +1,9 @@
+{
+  "id": "floor-088-demo",
+  "floor": 88,
+  "sample": false,
+  "name": { "zh": "第 88 層・懸臺千門（Demo）", "en": "Floor 88 · The Hanging Stage and the Thousand Gates (demo)" },
+  "notes": "Demo-local preset. The disk is the underside of floor 89 (map.yaml demo_v0_1), converted from spec (x east, y north) to [x, z]. Everything east of the cliff line is open sky, so there is no projection area and the styling fields would have no effect; the design palette and the stars below the horizon are drawn by world/sky.js. Time is fixed after dawn by config/look.js.",
+  "dome": { "heightM": 216, "areas": [{ "shape": "disk", "center": [-700, -330], "radiusM": 770, "show": "blocked" }] },
+  "fog": { "density": 0.0016 }
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "f088-field",
+  "title": "萬板原",
+  "scene": "field",
+  "description": "尺八長音與低音箏，樂句之間整小節休止。880 Hz 以上全部留給腳下的板鳴。",
+  "original": true,
+  "ai_assisted": true,
+  "ai_role": "依 floors/floor-088/audio.md 的編曲規格作曲並寫成樂譜資料",
+  "human_curator": "@iotya",
+  "human_reviewed": false,
+  "bpm": 60,
+  "timeSignature": [4, 4],
+  "key": { "tonic": "A", "scale": "minor pentatonic" },
+  "bars": 24,
+  "loop": { "startBeat": 0, "endBeat": 96 },
+  "instruments": {
+    "shakuhachi": { "waveform": "triangle", "range": [57, 76], "gain": 0.24, "envelope": { "attack": 0.35, "decay": 0.5, "sustain": 0.72, "release": 0.9 }, "filterHz": 760 },
+    "breath": { "waveform": "noise", "range": [57, 76], "gain": 0.042, "envelope": { "attack": 0.12, "decay": 0.5, "sustain": 0.25, "release": 0.6 }, "filterHz": 620 },
+    "koto": { "waveform": "triangle", "range": [33, 57], "gain": 0.42, "envelope": { "attack": 0.005, "decay": 2.2, "sustain": 0.06, "release": 1.2 }, "filterHz": 520 },
+    "ground": { "waveform": "sine", "range": [33, 45], "gain": 0.17, "envelope": { "attack": 2.2, "decay": 1.0, "sustain": 0.8, "release": 2.4 }, "filterHz": 400 }
+  },
+  "patterns": {
+    "call1": [[1, 64, 3, 0.75]],
+    "call2": [[0, 67, 1.5, 0.7], [1.5, 64, 2.5, 0.6]],
+    "call3": [[2, 62, 0.5, 0.5], [2.5, 60, 1.5, 0.65]],
+    "call4": [[0, 57, 3.5, 0.6]],
+    "answer1": [[1.5, 69, 2.5, 0.72]],
+    "answer2": [[0, 72, 0.75, 0.55], [0.75, 69, 3.25, 0.7]],
+    "answer3": [[1, 67, 1, 0.55], [2, 64, 2, 0.65]],
+    "answer4": [[0, 62, 4, 0.55]],
+    "far1": [[2, 60, 2, 0.5]],
+    "far2": [[0, 62, 1, 0.5], [1, 64, 3, 0.62]],
+    "air1": [[0.9, 64, 1, 0.8]],
+    "air2": [[1.4, 69, 1, 0.8]],
+    "air3": [[1.9, 60, 1, 0.6]],
+    "k1": [[0, 33, 4, 0.8], [2.5, 45, 1.5, 0.35]],
+    "k2": [[0, 40, 4, 0.6]],
+    "k3": [[0, 36, 4, 0.65], [3, 43, 1, 0.3]],
+    "k4": [[0, 38, 3, 0.6], [3, 40, 1, 0.4]],
+    "k5": [[0, 33, 4, 0.7], [1, 45, 1, 0.3], [1.75, 48, 2.25, 0.35]],
+    "gA": [[0, 33, 4, 0.7]],
+    "gE": [[0, 40, 4, 0.55]]
+  },
+  "voices": [
+    { "instrument": "shakuhachi", "pan": -0.15, "sequence": [null, null, "call1", "call2", "call3", "call4", null, null, null, "answer1", "answer2", "answer3", "answer4", null, null, null, null, "far1", "far2", "call4", null, null, null, null] },
+    { "instrument": "breath", "pan": -0.15, "sequence": [null, null, "air1", null, null, null, null, null, null, "air2", null, null, null, null, null, null, null, "air3", null, null, null, null, null, null] },
+    { "instrument": "koto", "pan": 0.2, "sequence": ["k1", null, "k2", null, "k3", null, "k5", null, "k1", null, "k3", null, "k4", null, "k5", null, null, "k2", null, "k1", null, "k3", "k4", null] },
+    { "instrument": "ground", "sequence": ["gA", "gA", null, null, "gA", "gA", null, "gE", "gE", null, "gA", "gA", null, null, "gE", "gA", null, null, "gA", "gA", null, "gE", "gE", null] }
+  ]
+}

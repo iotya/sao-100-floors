@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>第 88 層《懸臺千門》｜SAO 100 Floors Demo</title>
+  <meta name="description" content="第 88 層可玩 Demo：崖上的木造寺院、會響的板原、千座朱門與雙仁王。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{ "imports": { "three": "../floor-041/three.module.min.js", "three/addons/": "../floor-010/vendor/" } }</script>
+</head>
+<body>
+  <canvas id="view" aria-label="第 88 層場景"></canvas>
+  <div id="hud" hidden></div>
+  <div id="touch" hidden></div>
+  <div id="fade" aria-live="polite"><p></p><small></small></div>
+  <section id="dialogue" hidden aria-live="polite"></section>
+  <section id="menu" hidden role="dialog" aria-modal="true"></section>
+  <section id="result" hidden role="dialog" aria-modal="true"></section>
+  <aside id="missing" hidden role="status"></aside>
+  <pre id="debug" hidden></pre>
+  <main id="title">
+    <div class="board">
+      <p class="floor">第 八十八 層</p>
+      <h1>懸臺千門</h1>
+      <p class="lead"></p>
+      <div class="actions"></div>
+      <p class="load" role="status"><span></span><i></i></p>
+      <p class="keys"></p>
+    </div>
+  </main>
+  <noscript>這個 Demo 需要 JavaScript 與 WebGL。</noscript>
+  <script>
+  // 刻意不用 module：模組圖整個沒執行時，這一段仍會跑，並說明原因。main.js 一開始就呼叫 started()。
+  window.__f088boot = (function () {
+    var running = false, notes = [], line = document.querySelector('#title .load span');
+    var HOW = '請照本目錄 README「開啟」的指令，從倉庫的 docs/ 起服務。', SHARED = '../../shared/audio/synth/score-player.mjs';
+    function say(text) { if (!running) line.textContent = '場景沒有啟動：' + text + (notes.length ? '（' + notes.join('；') + '）' : ''); }
+    function type(found) {
+      fetch(SHARED, { cache: 'no-store' }).then(function (r) {
+        var kind = r.headers.get('content-type') || '沒有標示';
+        if (!r.ok) found('讀不到共用模組（HTTP ' + r.status + '）。' + HOW);
+        else if (!/javascript/i.test(kind)) found('伺服器把 .mjs 檔送成「' + kind + '」，瀏覽器拒絕執行。Windows 的 python -m http.server 預設就是這樣。' + HOW);
+      }).catch(function (e) { found('連不到伺服器：' + e.message + '。' + HOW); });
+    }
+    function explain(text) {
+      if (running) return;
+      if (location.protocol === 'file:') { say('不能直接開啟檔案。' + HOW); return; }
+      say(text); type(say);
+    }
+    addEventListener('error', function (e) { if (!running && e.message) { notes.push(e.message); explain('程式還沒開始就出錯。'); } });
+    setTimeout(function () { explain('等了 20 秒還沒開始。網路慢的話可以再等；開始後這行字會換掉。'); }, 20000);
+    return { started: function () { running = true; }, failed: function () { explain('有程式檔載入失敗。' + HOW); }, type: type };
+  })();
+  </script>
+  <script type="module" src="./main.js" onerror="window.__f088boot.failed()"></script>
+</body>
+</html>
