@@ -1,0 +1,136 @@
+{
+ "schemaVersion": 1,
+ "id": "bird_3",
+ "title": "遠處鳥鳴 Distant bird",
+ "original": true,
+ "ai_assisted": true,
+ "ai_role": "AI wrote every synthesis parameter from the sound list in audio.md and environment.yaml; nobody has listened to it yet",
+ "human_reviewed": false,
+ "human_curator": "@iotya",
+ "license": "CC-BY-SA-4.0",
+ "duration": 1.0,
+ "stackable": true,
+ "gain": 0.6,
+ "layers": [
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0,
+   "duration": 0.07,
+   "frequency": {
+    "from": 2700,
+    "to": 3300,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.035,
+    "sustain": 0.3,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 9000,
+    "to": 9000,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0.12,
+   "duration": 0.07,
+   "frequency": {
+    "from": 2750,
+    "to": 3350,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.035,
+    "sustain": 0.3,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 9000,
+    "to": 9000,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0.24,
+   "duration": 0.07,
+   "frequency": {
+    "from": 2800,
+    "to": 3400,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.035,
+    "sustain": 0.3,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 9000,
+    "to": 9000,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0.36,
+   "duration": 0.07,
+   "frequency": {
+    "from": 2850,
+    "to": 3450,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.035,
+    "sustain": 0.3,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 9000,
+    "to": 9000,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0.48,
+   "duration": 0.24,
+   "frequency": {
+    "from": 3300,
+    "to": 2700,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.12,
+    "sustain": 0.6,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 9000,
+    "to": 9000,
+    "q": 0.7
+   }
+  }
+ ]
+}

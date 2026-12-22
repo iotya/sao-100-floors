@@ -1,0 +1,86 @@
+{
+ "schemaVersion": 1,
+ "id": "step_needles_2",
+ "title": "落葉地腳步 Needle litter step",
+ "original": true,
+ "ai_assisted": true,
+ "ai_role": "AI wrote every synthesis parameter from the sound list in audio.md and environment.yaml; nobody has listened to it yet",
+ "human_reviewed": false,
+ "human_curator": "@iotya",
+ "license": "CC-BY-SA-4.0",
+ "duration": 0.36,
+ "stackable": true,
+ "gain": 0.9,
+ "layers": [
+  {
+   "source": "noise",
+   "start": 0,
+   "duration": 0.16,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.62,
+   "envelope": {
+    "attack": 0.035,
+    "decay": 0.1,
+    "sustain": 0.12,
+    "release": 0.09
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 2976.0,
+    "to": 2046.0,
+    "q": 0.8
+   }
+  },
+  {
+   "source": "noise",
+   "start": 0.056,
+   "duration": 0.09,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.26,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.06,
+    "sustain": 0.05,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 4278.0,
+    "to": 3162.0,
+    "q": 1.4
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0,
+   "duration": 0.09,
+   "frequency": {
+    "from": 72.54,
+    "to": 48.36,
+    "curve": "exponential"
+   },
+   "gain": 0.34,
+   "envelope": {
+    "attack": 0.012,
+    "decay": 0.07,
+    "sustain": 0,
+    "release": 0.03
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 400,
+    "to": 400,
+    "q": 0.7
+   }
+  }
+ ]
+}

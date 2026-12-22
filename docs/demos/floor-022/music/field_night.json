@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "field_night",
+  "title": "針葉與水紋（留白段） Needles and Ripples, open bars",
+  "original": true,
+  "description": "The open bars of the field piece only. Dawn and night.",
+  "source": "floors/floor-022/audio.md",
+  "ai_assisted": true,
+  "ai_role": "AI transcribed the note spec in audio.md and wrote the accompaniment voicing; not reviewed by a musician",
+  "human_curator": "@iotya",
+  "human_reviewed": false,
+  "license": "CC-BY-SA-4.0",
+  "bpm": 60,
+  "timeSignature": [
+    4,
+    4
+  ],
+  "bars": 8,
+  "loop": {
+    "startBeat": 0,
+    "endBeat": 32
+  },
+  "instruments": {
+    "harmonic": {"waveform": "sine", "range": [72, 84], "gain": 0.31850000000000006, "envelope": {"attack": 0.004, "decay": 1.6, "sustain": 0.12, "release": 0.6}, "filterHz": 6000},
+    "cello": {"waveform": "sawtooth", "range": [36, 52], "gain": 0.24500000000000002, "envelope": {"attack": 0.7, "decay": 0.3, "sustain": 0.85, "release": 0.9}, "filterHz": 420},
+    "glass": {"waveform": "sine", "range": [79, 96], "gain": 0.2205, "envelope": {"attack": 0.004, "decay": 0.5, "sustain": 0.05, "release": 0.4}, "filterHz": 8000}
+  },
+  "patterns": {
+    "har1": [[0, 74, 3.5, 0.6]],
+    "har3": [[0, 81, 3.5, 0.6]],
+    "cel1": [[0, 38, 4, 0.75], [0, 45, 4, 0.525]],
+    "gls1": [[1.5, 86, 0.6, 0.5]],
+    "gls2": [[3.5, 81, 0.5, 0.4]],
+    "gls4": [[2.5, 89, 0.6, 0.45]],
+    "gls5": [[0.5, 84, 0.6, 0.35]],
+    "gls7": [[3.5, 86, 0.5, 0.5]],
+    "gls8": [[1.5, 93, 0.6, 0.3]]
+  },
+  "voices": [
+    {"instrument": "harmonic", "sequence": ["har1", null, "har3", null, "har1", null, "har3", null]},
+    {"instrument": "cello", "sequence": ["cel1", "cel1", "cel1", "cel1", "cel1", "cel1", "cel1", "cel1"]},
+    {"instrument": "glass", "sequence": ["gls1", "gls2", null, "gls4", "gls5", null, "gls7", "gls8"]}
+  ]
+}

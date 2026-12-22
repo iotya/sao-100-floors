@@ -1,0 +1,87 @@
+{
+ "schemaVersion": 1,
+ "id": "sit",
+ "title": "坐下 Sitting down",
+ "original": true,
+ "ai_assisted": true,
+ "ai_role": "AI wrote every synthesis parameter from the sound list in audio.md and environment.yaml; nobody has listened to it yet",
+ "human_reviewed": false,
+ "human_curator": "@iotya",
+ "license": "CC-BY-SA-4.0",
+ "duration": 0.5,
+ "stackable": true,
+ "gain": 0.8,
+ "layers": [
+  {
+   "source": "noise",
+   "start": 0,
+   "duration": 0.2,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.2,
+   "envelope": {
+    "attack": 0.05,
+    "decay": 0.12,
+    "sustain": 0.1,
+    "release": 0.1
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 900,
+    "to": 500,
+    "q": 0.8
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0.13,
+   "duration": 0.1,
+   "frequency": {
+    "from": 112,
+    "to": 78,
+    "curve": "exponential"
+   },
+   "gain": 0.4,
+   "envelope": {
+    "attack": 0.006,
+    "decay": 0.08,
+    "sustain": 0,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 600,
+    "to": 600,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "triangle",
+   "start": 0.2,
+   "duration": 0.12,
+   "frequency": {
+    "from": 176,
+    "to": 160,
+    "curve": "exponential"
+   },
+   "gain": 0.07,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.09,
+    "sustain": 0,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 900,
+    "to": 900,
+    "q": 0.7
+   }
+  }
+ ]
+}

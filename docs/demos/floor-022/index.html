@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>第 22 層：針葉林與碧湖木屋區｜湖畔散步 v0.1</title>
+<meta name="description" content="SAO 100 Floors 第 22 層湖畔的可行走 Demo：Coral 村的木屋、伸進湖裡的棧橋與後山的針葉林小徑。">
+<meta name="ai-assisted" content="true">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"../floor-041/three.module.min.js","three/addons/":"../floor-010/vendor/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="第 22 層湖畔的第一人稱場景"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="scent" role="status" aria-live="polite"></div>
+  <div id="prompt"><kbd id="prompt-key">E</kbd><span id="prompt-text"></span></div>
+  <div id="edge" role="status"></div>
+  <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+  <button id="act" type="button"></button>
+  <button id="menu-button" type="button" aria-haspopup="dialog"></button>
+  <pre id="debug" hidden></pre>
+</div>
+
+<div id="cover">
+  <div id="card">
+    <p id="place"></p>
+    <h1 id="title">第 22 層：針葉林與碧湖木屋區</h1>
+    <p id="status" role="status">正在鋪開湖岸……</p>
+    <pre id="failure" hidden></pre>
+    <button id="start" type="button" class="primary" hidden></button>
+    <p id="hint" class="note"></p>
+    <p id="sound" class="note"></p>
+  </div>
+</div>
+<div id="menu" hidden></div>
+<noscript>這個場景需要 JavaScript 與 WebGL 2。</noscript>
+<script>
+// Plain script on purpose: it still runs when the module graph does not, and then says why. main.js calls started().
+window.__f022boot = (function () {
+  var done = false, status = document.getElementById('status'), box = document.getElementById('failure'), seen = [];
+  function show(zh, en) {
+    if (done) return;
+    status.textContent = '場景沒有啟動。The scene did not start.';
+    box.hidden = false; box.textContent = zh + '\n\n' + en + (seen.length ? '\n\n' + seen.join('\n') : '');
+  }
+  function explain(zh, en) {
+    show(zh, en);
+    var path = '../../shared/audio/synth/synth.mjs';
+    if (location.protocol === 'file:') { show('這個頁面不能直接用檔案開啟。請在 docs/ 起一個網頁服務，做法見本目錄 README.md「開啟」。', 'This page cannot be opened as a file. Serve the docs/ folder over HTTP; see "開啟" (how to open) in README.md.'); return; }
+    fetch(path, { cache: 'no-store' }).then(function (r) {
+      var type = r.headers.get('content-type') || '(none)';
+      if (!r.ok) show('讀不到共用模組 ' + path + '（HTTP ' + r.status + '）。請從倉庫的 docs/ 起服務，不要只服務本目錄。', 'The shared module ' + path + ' is missing (HTTP ' + r.status + '). Serve the repository\'s docs/ folder, not this folder alone.');
+      else if (!/javascript/i.test(type)) show('伺服器把 .mjs 檔送成「' + type + '」，瀏覽器因此拒絕執行。Windows 的 python -m http.server 就是這樣。請改用本目錄 README.md「開啟」的指令，讓 .mjs 以 text/javascript 送出。', 'The server sends .mjs files as "' + type + '", so the browser refuses to run them. python -m http.server on Windows does this. Use the command under "開啟" (how to open) in README.md, which serves .mjs as text/javascript.');
+    }).catch(function (e) { seen.push(String(e)); show(zh, en); });
+  }
+  addEventListener('error', function (e) { if (!done && e.message) { seen.push(e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '')); explain('程式執行前就出錯。請重新整理；若仍失敗，請把下面的訊息回報。', 'The code failed before it could start. Reload; if it fails again, please report the message below.'); } });
+  setTimeout(function () { explain('等了 20 秒，程式還沒開始執行。網路慢的話可以再等一下，載入完成後這段文字會消失；否則請重新整理，並查看主控台。', 'The code has not started after 20 seconds. On a slow connection keep waiting, this note goes away when it starts; otherwise reload and check the console.'); }, 20000);
+  return {
+    started: function () { done = true; box.hidden = true; box.textContent = ''; },
+    failed: function () { explain('程式檔載入失敗：有檔案讀不到，或伺服器送出的檔案類型不對。請查看主控台的紅字，並確認是從倉庫的 docs/ 起服務。', 'A script failed to load: a file is missing or the server sent the wrong file type. Check the console, and make sure the repository\'s docs/ folder is being served.'); }
+  };
+})();
+</script>
+<script type="module" src="./main.js" onerror="window.__f022boot.failed()"></script>
+</body>
+</html>

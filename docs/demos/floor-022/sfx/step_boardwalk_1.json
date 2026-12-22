@@ -1,0 +1,110 @@
+{
+ "schemaVersion": 1,
+ "id": "step_boardwalk_1",
+ "title": "木棧道腳步 Boardwalk step",
+ "original": true,
+ "ai_assisted": true,
+ "ai_role": "AI wrote every synthesis parameter from the sound list in audio.md and environment.yaml; nobody has listened to it yet",
+ "human_reviewed": false,
+ "human_curator": "@iotya",
+ "license": "CC-BY-SA-4.0",
+ "duration": 0.34,
+ "stackable": true,
+ "gain": 0.9,
+ "layers": [
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0,
+   "duration": 0.1,
+   "frequency": {
+    "from": 95,
+    "to": 62,
+    "curve": "exponential"
+   },
+   "gain": 0.75,
+   "envelope": {
+    "attack": 0.003,
+    "decay": 0.08,
+    "sustain": 0.0,
+    "release": 0.03
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 900,
+    "to": 900,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "noise",
+   "start": 0,
+   "duration": 0.028,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.42,
+   "envelope": {
+    "attack": 0.001,
+    "decay": 0.024,
+    "sustain": 0,
+    "release": 0.01
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 1100,
+    "to": 900,
+    "q": 1.1
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "triangle",
+   "start": 0.07,
+   "duration": 0.09,
+   "frequency": {
+    "from": 138,
+    "to": 112,
+    "curve": "exponential"
+   },
+   "gain": 0.17,
+   "envelope": {
+    "attack": 0.004,
+    "decay": 0.07,
+    "sustain": 0,
+    "release": 0.03
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 700,
+    "to": 700,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "noise",
+   "start": 0.07,
+   "duration": 0.03,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.1,
+   "envelope": {
+    "attack": 0.002,
+    "decay": 0.025,
+    "sustain": 0,
+    "release": 0.01
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 620,
+    "to": 520,
+    "q": 2.2
+   }
+  }
+ ]
+}

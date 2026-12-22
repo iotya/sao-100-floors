@@ -1,0 +1,87 @@
+{
+ "schemaVersion": 1,
+ "id": "mallet_1",
+ "title": "木工敲擊 Mallet on timber",
+ "original": true,
+ "ai_assisted": true,
+ "ai_role": "AI wrote every synthesis parameter from the sound list in audio.md and environment.yaml; nobody has listened to it yet",
+ "human_reviewed": false,
+ "human_curator": "@iotya",
+ "license": "CC-BY-SA-4.0",
+ "duration": 0.4,
+ "stackable": true,
+ "gain": 0.8,
+ "layers": [
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0,
+   "duration": 0.09,
+   "frequency": {
+    "from": 430,
+    "to": 392,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.001,
+    "decay": 0.08,
+    "sustain": 0,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 1600,
+    "to": 1600,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "triangle",
+   "start": 0,
+   "duration": 0.06,
+   "frequency": {
+    "from": 870,
+    "to": 840,
+    "curve": "exponential"
+   },
+   "gain": 0.16,
+   "envelope": {
+    "attack": 0.001,
+    "decay": 0.05,
+    "sustain": 0,
+    "release": 0.03
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 2600,
+    "to": 2600,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "noise",
+   "start": 0,
+   "duration": 0.02,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.4,
+   "envelope": {
+    "attack": 0.001,
+    "decay": 0.018,
+    "sustain": 0,
+    "release": 0.01
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 1700,
+    "to": 1300,
+    "q": 1.4
+   }
+  }
+ ]
+}

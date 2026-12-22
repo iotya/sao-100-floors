@@ -1,0 +1,87 @@
+{
+ "schemaVersion": 1,
+ "id": "step_floor_2",
+ "title": "室內木地板腳步 Indoor floor step",
+ "original": true,
+ "ai_assisted": true,
+ "ai_role": "AI wrote every synthesis parameter from the sound list in audio.md and environment.yaml; nobody has listened to it yet",
+ "human_reviewed": false,
+ "human_curator": "@iotya",
+ "license": "CC-BY-SA-4.0",
+ "duration": 0.34,
+ "stackable": true,
+ "gain": 0.9,
+ "layers": [
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0,
+   "duration": 0.1,
+   "frequency": {
+    "from": 119.04,
+    "to": 78.12,
+    "curve": "exponential"
+   },
+   "gain": 0.66,
+   "envelope": {
+    "attack": 0.003,
+    "decay": 0.08,
+    "sustain": 0,
+    "release": 0.03
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 1100,
+    "to": 1100,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "noise",
+   "start": 0,
+   "duration": 0.026,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.36,
+   "envelope": {
+    "attack": 0.001,
+    "decay": 0.022,
+    "sustain": 0,
+    "release": 0.01
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 1395.0,
+    "to": 1116.0,
+    "q": 1.2
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "triangle",
+   "start": 0.066,
+   "duration": 0.08,
+   "frequency": {
+    "from": 176.70000000000002,
+    "to": 139.5,
+    "curve": "exponential"
+   },
+   "gain": 0.15,
+   "envelope": {
+    "attack": 0.004,
+    "decay": 0.06,
+    "sustain": 0,
+    "release": 0.03
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 900,
+    "to": 900,
+    "q": 0.7
+   }
+  }
+ ]
+}

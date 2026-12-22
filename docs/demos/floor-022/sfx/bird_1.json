@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 1,
+ "id": "bird_1",
+ "title": "遠處鳥鳴 Distant bird",
+ "original": true,
+ "ai_assisted": true,
+ "ai_role": "AI wrote every synthesis parameter from the sound list in audio.md and environment.yaml; nobody has listened to it yet",
+ "human_reviewed": false,
+ "human_curator": "@iotya",
+ "license": "CC-BY-SA-4.0",
+ "duration": 1.0,
+ "stackable": true,
+ "gain": 0.6,
+ "layers": [
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0,
+   "duration": 0.1,
+   "frequency": {
+    "from": 3900,
+    "to": 4600,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.05,
+    "sustain": 0.3,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 9000,
+    "to": 9000,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0.16,
+   "duration": 0.09,
+   "frequency": {
+    "from": 4500,
+    "to": 4100,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.045,
+    "sustain": 0.3,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 9000,
+    "to": 9000,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0.3,
+   "duration": 0.16,
+   "frequency": {
+    "from": 4300,
+    "to": 3500,
+    "curve": "exponential"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.02,
+    "decay": 0.08,
+    "sustain": 0.6,
+    "release": 0.05
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 9000,
+    "to": 9000,
+    "q": 0.7
+   }
+  }
+ ]
+}

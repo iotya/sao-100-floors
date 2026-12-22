@@ -1,0 +1,133 @@
+{
+ "schemaVersion": 1,
+ "id": "door_close",
+ "title": "木門關上 Wooden door closing",
+ "original": true,
+ "ai_assisted": true,
+ "ai_role": "AI wrote every synthesis parameter from the sound list in audio.md and environment.yaml; nobody has listened to it yet",
+ "human_reviewed": false,
+ "human_curator": "@iotya",
+ "license": "CC-BY-SA-4.0",
+ "duration": 1.05,
+ "stackable": true,
+ "gain": 0.9,
+ "layers": [
+  {
+   "source": "oscillator",
+   "waveform": "sawtooth",
+   "start": 0,
+   "duration": 0.55,
+   "frequency": {
+    "from": 205,
+    "to": 150,
+    "curve": "exponential"
+   },
+   "gain": 0.08,
+   "envelope": {
+    "attack": 0.1,
+    "decay": 0.2,
+    "sustain": 0.55,
+    "release": 0.1
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 850,
+    "to": 850,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "noise",
+   "start": 0,
+   "duration": 0.55,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.07,
+   "envelope": {
+    "attack": 0.12,
+    "decay": 0.2,
+    "sustain": 0.5,
+    "release": 0.1
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 1000,
+    "to": 650,
+    "q": 3
+   }
+  },
+  {
+   "source": "oscillator",
+   "waveform": "sine",
+   "start": 0.68,
+   "duration": 0.14,
+   "frequency": {
+    "from": 104,
+    "to": 58,
+    "curve": "exponential"
+   },
+   "gain": 0.8,
+   "envelope": {
+    "attack": 0.003,
+    "decay": 0.12,
+    "sustain": 0,
+    "release": 0.06
+   },
+   "filter": {
+    "type": "lowpass",
+    "from": 700,
+    "to": 700,
+    "q": 0.7
+   }
+  },
+  {
+   "source": "noise",
+   "start": 0.68,
+   "duration": 0.05,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.5,
+   "envelope": {
+    "attack": 0.001,
+    "decay": 0.045,
+    "sustain": 0,
+    "release": 0.03
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 900,
+    "to": 500,
+    "q": 1.2
+   }
+  },
+  {
+   "source": "noise",
+   "start": 0.8,
+   "duration": 0.03,
+   "frequency": {
+    "from": 440,
+    "to": 440,
+    "curve": "linear"
+   },
+   "gain": 0.22,
+   "envelope": {
+    "attack": 0.001,
+    "decay": 0.025,
+    "sustain": 0,
+    "release": 0.02
+   },
+   "filter": {
+    "type": "bandpass",
+    "from": 2400,
+    "to": 1900,
+    "q": 3
+   }
+  }
+ ]
+}
