@@ -1,6 +1,7 @@
 // ai_assisted: true · ai_role: C 包測試 · human_curator: "@iotya" · human_reviewed: false
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createSim, plan } from './creatures-support.mjs';
 import { demoSpawns } from '../creatures/spawns.js';
 import { WEASEL, MITE, OWL } from '../creatures/config.js';
@@ -268,4 +269,11 @@ test('reset 後全部回到出生狀態', () => {
   sim.wait(6);
   sim.creatures.reset();
   for (const v of sim.creatures.view()) { assert.equal(v.hp, v.hpMax); assert.ok(['patrol', 'hide', 'perch', 'hidden'].includes(v.state)); }
+});
+
+test('怪物的血量、傷害、經驗與 design-spec 對得上', () => {
+  const spec = fs.readFileSync(new URL('../../../../floors/floor-088/design-spec.yaml', import.meta.url), 'utf8');
+  const block = id => { const from = spec.indexOf(`- id: "${id}"`); assert.ok(from > 0, id); return spec.slice(from); }, one = (text, key) => Number(text.match(new RegExp(` ${key}: (\\d+)`))[1]);
+  for (const [id, m] of [['mob-f088-board-gap-mite', MITE], ['mob-f088-board-listening-weasel', WEASEL], ['mob-f088-eave-owl', OWL]]) { const b = block(id); assert.deepEqual([one(b, 'hp'), one(b, 'exp'), one(b, 'respawn_s')], [m.hp, m.exp, m.respawn], id); }
+  for (const move of [MITE.bite, WEASEL.snap, WEASEL.pounce, OWL.swoop]) assert.equal(one(block(move.id), 'damage'), move.damage, move.id);
 });

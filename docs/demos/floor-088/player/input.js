@@ -7,14 +7,15 @@ export const PITCH_LIMIT = 1.45;
 
 export function createInput({ canvas, root = document, settings, isPlaying, onMenu, onNext }) {
   const held = {}, once = {}, look = { yaw: 0, pitch: 0 }, stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 };
-  let guard = false, sneakToggle = false, drag = null, lockFailed = false, touchLook = null;
+  let guard = false, sneakToggle = false, drag = null, locked = false, refused = null, touchLook = null;
   const clear = () => { for (const k of Object.keys(held)) held[k] = false; for (const k of Object.keys(once)) once[k] = false; guard = false; drag = null; touchLook = null; Object.assign(stick, { id: null, x: 0, y: 0 }); once.throwCancel = true; };
   const turn = (dx, dy, k = 0.0022) => { const s = k * settings().sensitivity; look.yaw -= dx * s; look.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, look.pitch - dy * s * (settings().invertY ? -1 : 1))); };
   const listen = (target, type, fn, opts) => target.addEventListener(type, fn, opts);
 
   listen(window, 'keydown', (e) => {
-    if (typing(e.target) || e.isComposing) return;
-    if (e.code === 'Escape') { e.preventDefault(); onMenu(); return; }
+    if (e.isComposing) return;
+    if (e.code === 'Escape') { e.preventDefault(); onMenu(); return; }   // 焦點在選單的拉條或下拉框時也要關得掉
+    if (typing(e.target)) return;
     if (!isPlaying()) { if (!e.repeat && ['KeyE', 'Space', 'Enter'].includes(e.code) && onNext()) e.preventDefault(); return; }
     if (e.code === 'KeyZ') { if (!e.repeat) sneakToggle = !sneakToggle; e.preventDefault(); return; }
     if (e.code in KEYS) { held[KEYS[e.code]] = true; e.preventDefault(); }
@@ -24,8 +25,13 @@ export function createInput({ canvas, root = document, settings, isPlaying, onMe
   listen(window, 'beforeunload', (e) => { if (held.sneak && isPlaying()) e.preventDefault(); });
   listen(window, 'blur', clear);
   listen(root, 'visibilitychange', () => { if (root.hidden) clear(); });
-  listen(root, 'pointerlockchange', () => { if (root.pointerLockElement !== canvas) { guard = false; if (isPlaying() && !lockFailed) onMenu(); } });
-  listen(root, 'pointerlockerror', () => { lockFailed = true; });
+  listen(root, 'pointerlockchange', () => {
+    const was = locked; locked = root.pointerLockElement === canvas; if (locked) refused = null;
+    if (was && !locked) { guard = false; if (isPlaying()) onMenu(); }
+  });
+  // 被拒絕只算這一次：這一下改當成攻擊，下次點畫布再試。error 事件與 promise 會各報一次，refused 用過就清掉
+  const refuse = () => { const f = refused; refused = null; f?.(); };
+  listen(root, 'pointerlockerror', refuse);
   listen(canvas, 'contextmenu', (e) => e.preventDefault());
 
   listen(canvas, 'pointerdown', (e) => {
@@ -44,12 +50,13 @@ export function createInput({ canvas, root = document, settings, isPlaying, onMe
   const up = (e) => {
     if (e.pointerType === 'touch') { if (touchLook?.id === e.pointerId) touchLook = null; return; }
     if (e.button === 2) guard = false;
-    if (drag && e.button === 0) { if (drag.moved < 6 && e.timeStamp - drag.t < 300) { if (lockFailed) once.attack = true; else lock(); } drag = null; }
+    if (drag && e.button === 0) { if (drag.moved < 6 && e.timeStamp - drag.t < 300) lock(() => { if (isPlaying()) once.attack = true; }); drag = null; }
   };
   listen(canvas, 'pointerup', up); listen(canvas, 'pointercancel', () => { drag = null; touchLook = null; guard = false; });
-  function lock() {
-    if (lockFailed || !canvas.requestPointerLock || matchMedia('(pointer: coarse)').matches) return;
-    const r = canvas.requestPointerLock(); r?.catch?.(() => { lockFailed = true; });   // 被瀏覽器拒絕就改用拖曳轉向
+  /** onRefused：瀏覽器不給鎖定時做什麼；沒鎖到仍可拖曳轉向。 */
+  function lock(onRefused = null) {
+    if (!canvas.requestPointerLock || matchMedia('(pointer: coarse)').matches) { onRefused?.(); return; }
+    refused = onRefused; canvas.requestPointerLock()?.catch?.(refuse);
   }
 
   /** 觸控介面：搖桿與按鍵由 ui/touch.js 畫，事件接到這裡。 */
@@ -61,6 +68,7 @@ export function createInput({ canvas, root = document, settings, isPlaying, onMe
       return stick;
     },
     button(name, down) {
+      if (down && name !== 'menu' && !isPlaying()) return name === 'sneak' && sneakToggle;   // 對話、選單、結算時不收戰鬥鍵；放開照收
       if (name === 'sneak') { if (down) sneakToggle = !sneakToggle; return sneakToggle; }
       if (name === 'guard') guard = down; else if (name === 'throwHeld') held.throwHeld = down; else if (name === 'menu') { if (down) onMenu(); } else if (down) once[name] = true;
       return down;

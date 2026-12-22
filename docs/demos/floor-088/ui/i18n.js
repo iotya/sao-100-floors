@@ -20,7 +20,7 @@ const T = {
 
   'state.tuned': ['正音', 'True'], 'state.detuned_sharp': ['走音・偏高', 'Detuned, sharp'], 'state.detuned_flat': ['走音・偏低', 'Detuned, flat'], 'state.nest': ['空聲，底下有巢', 'Hollow: a nest below'], 'state.frost_muffled': ['霜悶', 'Frost-muffled'], 'state.wedged': ['釘啞了，沒有聲音', 'Wedged silent'], 'state.band': ['第 {n} 帶', 'Band {n}'],
 
-  'prompt.talk.soji': ['和宗次說話', 'Talk to Soji'], 'prompt.talk.sumi': ['和澄說話', 'Talk to Sumi'], 'prompt.talk.yura': ['和由良說話', 'Talk to Yura'], 'prompt.sample': ['敲樣板', 'Tap the sample board'], 'prompt.read': ['看告示', 'Read the notice'], 'prompt.column': ['推開柱門', 'Open the column door'],
+  'prompt.talk.soji': ['和宗次說話', 'Talk to Soji'], 'prompt.talk.sumi': ['和澄說話', 'Talk to Sumi'], 'prompt.talk.yura': ['和由良說話', 'Talk to Yura'], 'prompt.sample': ['敲樣板', 'Tap the sample board'], 'prompt.read': ['看告示', 'Read the notice'], 'prompt.column': ['踏進升降梯', 'Step into the lift'],
 
   'name.soji': ['檜垣宗次・修板匠', 'Higaki Soji, board-mender'], 'name.sumi': ['澄・敲鐘人', 'Sumi, bell-ringer'], 'name.yura': ['由良圭・燈籠商', 'Yura Kei, lantern-seller'],
   'talk.next': ['繼續', 'Next'],
@@ -49,6 +49,7 @@ const T = {
 
   'toast.checkpoint': ['已記下存檔點', 'Checkpoint saved'], 'toast.firstSight': ['大舞台', 'The Great Stage'], 'toast.marker': ['{n} 番石標量完了', 'Marker {n} surveyed'], 'toast.survey': ['三座石標都量完了。到坂口找由良。', 'All three markers surveyed. Find Yura at the slope mouth.'],
   'toast.chips': ['取得木片 ×{n}', 'Received {n} chips'], 'toast.sung': ['得到薄底聽板靴墊', 'Received thin listening soles'], 'toast.wedged': ['十二片板釘啞了，坂裡的燈全亮', 'Twelve boards wedged, every slope lamp lit'], 'toast.rope': ['封坂繩解開了', 'The seal rope is down'],
+  'toast.saveOff': ['進度存不進這個瀏覽器，關掉分頁就會消失', 'Progress cannot be saved in this browser. It is lost when the tab closes.'], 'toast.saveBroken': ['舊存檔讀不出來，已留一份備份，這次從頭開始', 'The old save could not be read. A backup was kept and you start fresh.'], 'toast.saveSealed': ['舊存檔讀不出來，也備份不了。原檔不動，這次的進度不會保存', 'The old save could not be read or backed up. It is left as it is, and this run will not be saved.'],
   'toast.lost': ['甩掉了', 'You lost them'], 'toast.phase': ['第 {n} 階段', 'Phase {n}'], 'toast.rapid': ['連響：簷鴞聽見了', 'Rapid chirps: the owl heard'],
 
   'sub.bell': ['〔鐘〕', '[Bell]'], 'sub.pull': ['〔撞木往後拉〕', '[The striker is drawn back]'], 'sub.lull': ['〔風歇〕', '[The wind drops]'], 'sub.weasel': ['〔鼬：板鳴逼近〕', '[Weasel: chirps closing in]'], 'sub.owl': ['〔簷鴞：門楣落霜〕', '[Owl: frost falls from the lintel]'], 'sub.mite': ['〔板下：細碎的爬動〕', '[Under the boards: skittering]'],
@@ -60,6 +61,8 @@ const T = {
   'menu.master': ['總音量', 'Master volume'], 'menu.effects': ['音效', 'Effects'], 'menu.ambience': ['環境聲', 'Ambience'], 'menu.music': ['配樂', 'Music'], 'menu.muted': ['靜音', 'Mute'], 'menu.sensitivity': ['轉向靈敏度', 'Look sensitivity'], 'menu.invertY': ['上下反轉', 'Invert vertical look'],
   'menu.reduceFlicker': ['減少閃爍', 'Reduce flicker'], 'menu.reduceMotion': ['減少鏡頭晃動', 'Reduce camera motion'], 'menu.ripples': ['聲音漣漪與耳形記號', 'Sound ripples and ear marks'], 'menu.subtitles': ['聲音字幕', 'Sound subtitles'],
   'touch.attack': ['攻', 'Atk'], 'touch.skill': ['技', 'Skill'], 'touch.guard': ['擋', 'Guard'], 'touch.sidestep': ['步', 'Step'], 'touch.tap': ['板', 'Tap'], 'touch.throwHeld': ['擲', 'Chip'], 'touch.interact': ['互動', 'Use'], 'touch.sneak': ['輕步', 'Sneak'], 'touch.menu': ['選單', 'Menu'], 'touch.potion': ['藥', 'Heal'],
+
+  'lost.title': ['畫面停了', 'The picture stopped'], 'lost.body': ['顯示卡收回了這個分頁的繪圖資源。驅動程式重啟，或同時開太多 3D 分頁時會這樣。', 'The graphics card took back this tab\'s resources. This happens when the driver restarts or too many 3D tabs are open.'], 'lost.saved': ['進度已存好，重新載入後從最近的存檔點繼續。', 'Progress is saved. Reload to continue from the last checkpoint.'], 'lost.unsaved': ['這次的進度沒能存下來。', 'This run could not be saved.'], 'lost.reload': ['重新載入', 'Reload'],
 
   'result.title': ['帳本', 'The Ledger'], 'result.line': ['「借出四十二，回來三十九。」', '"Lent forty-two, returned thirty-nine."'], 'result.time': ['用時', 'Time'], 'result.steps': ['踩響', 'Boards sounded'], 'result.heard': ['被聽見', 'Times heard'], 'result.bells': ['鐘響', 'Bell strokes'], 'result.broken': ['破板', 'Boards broken'], 'result.deaths': ['倒下', 'Falls'], 'result.choice': ['這條路', 'The road'], 'result.sung': ['留著響', 'Left singing'], 'result.wedged': ['釘到啞', 'Wedged silent'], 'result.none': ['未定', 'Not set'], 'result.stay': ['再走走', 'Keep walking'],
   'missing.title': ['有模組沒有載入', 'Some modules did not load'], 'missing.boss': ['雙仁王與奧舞台板面：未載入，這一段只能走過', 'Twin guardians and stage deck: not loaded, walk-through only'], 'missing.creatures': ['怪物：未載入', 'Creatures: not loaded'], 'missing.audio': ['聲音：未載入', 'Audio: not loaded'], 'missing.combat': ['玩家戰鬥：未載入', 'Player combat: not loaded'], 'missing.acoustics': ['板鳴與鐘：未載入', 'Board chirps and bell: not loaded'], 'missing.sky': ['共用天空：未載入，改用本層罩色', 'Shared sky: not loaded, using this floor\'s veil'], 'missing.post': ['後處理：未載入', 'Post-processing: not loaded'],

@@ -7,7 +7,7 @@ import { headingToYaw, toThree } from '../logic/coords.js';
 const RAD = Math.PI / 180;
 export function installHandle({ app, session, parts, errors, missing }) {
   const need = (what, name) => { if (!what) throw new Error(`${name} 沒有載入`); return what; };
-  const moveTo = (x, z, yaw, pitch, y) => { session.place(x, z, yaw, y ?? 0); session.player.pitch = pitch; app.input.setLook(yaw, pitch); app.rig.snap(); };
+  const moveTo = (x, z, yaw, pitch, y) => { session.settle(); app.syncFade(); session.place(x, z, yaw, y ?? 0); session.player.pitch = pitch; app.input.setLook(yaw, pitch); app.rig.snap(); };
   const inner = () => { const p = session.player; if (p.zone !== 'inner-stage') moveTo(48, -624, -Math.PI / 2, 0, 42); };
   const handle = {
     errors, missing, look: LOOK, cameras: CAMERAS, checkpoints: Object.keys(CHECKPOINTS),
@@ -31,7 +31,7 @@ export function installHandle({ app, session, parts, errors, missing }) {
     /** 用固定 1/60 秒同步推進，再畫一張。input 可給 { moveY: 1, run: true } 之類的輸入。 */
     step(seconds, input) { const n = Math.max(1, Math.round(seconds * 60)); for (let i = 0; i < n; i++) app.tick(1 / 60, input ? { yaw: session.player.yaw, pitch: session.player.pitch, ...input } : undefined); app.render(); return handle.state.position; },
     stats: () => app.stats(), begin: () => app.begin(), setFlag(id, value) { session.setFlag(id, value); app.syncWorld(); }, ringBell() { need(parts.bell, '鐘').ring(); },
-    talk: (npc) => { session.talk(npc); app.syncPanels(); }, tap: () => session.startTap(),
+    talk: (npc) => { session.talk(npc); app.syncPanels(); }, tap: () => session.startTap(), /** 劍舉起多少（0–1）。 */ sword: () => app.sword(), /** 直接扣玩家的血。 */ hurt: (damage) => need(parts.combat, '玩家戰鬥').receive({ damage, unavoidable: true }),
     boss: { skipTo(phase) { inner(); need(parts.boss, '雙仁王').logic.debug.skipTo(phase); session.joinBoss(); }, forceExchange(half) { inner(); need(parts.boss, '雙仁王').logic.debug.forceExchange(half === true || half === 'half'); session.joinBoss(); } },
     /** camera(1–8) 切到驗收鏡頭；camera(0) 回到玩家視角。 */
     camera(n) {

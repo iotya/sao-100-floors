@@ -21,13 +21,15 @@ export function createFallbackDeck(mats) {
 
 /**
  * 這個鏡頭該畫哪一種奧舞台板面：170 m 內用 Boss 的；離開 60 m 以上而且不在畫面裡，整組不畫。
- * camera 的世界矩陣要先更新。回傳 { far, boss }。
+ * guardians（兩尊的位置）只在還沒開戰或已經打完時給：不在畫面裡就不畫。戰鬥中背後的影子是線索，一律照畫。
+ * camera 的世界矩陣要先更新。回傳 { far, boss, guardians }。
  */
 export function createStageSwitch() {
-  const ball = new THREE.Sphere(new THREE.Vector3(64, 45, -624), 34), frustum = new THREE.Frustum(), m = new THREE.Matrix4();
-  return (camera, hasBoss) => {
+  const ball = new THREE.Sphere(new THREE.Vector3(64, 45, -624), 34), body = new THREE.Sphere(new THREE.Vector3(), 7), frustum = new THREE.Frustum(), m = new THREE.Matrix4();
+  return (camera, hasBoss, guardians = null) => {
     const p = camera.matrixWorld.elements, d = Math.hypot(p[12] - ball.center.x, p[14] - ball.center.z), near = hasBoss && d < 170;
-    const seen = () => frustum.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse.copy(camera.matrixWorld).invert())).intersectsSphere(ball);
-    return { far: !near, boss: near && (d < 60 || seen()) };
+    let ready = false; const seen = (s) => { if (!ready) frustum.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse.copy(camera.matrixWorld).invert())); ready = true; return frustum.intersectsSphere(s); };
+    const boss = near && (d < 60 || seen(ball));
+    return { far: !near, boss, guardians: boss && (!guardians || guardians.some(({ pos }) => { body.center.set(pos.x, 45, pos.z); return seen(body); })) };
   };
 }

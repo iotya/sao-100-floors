@@ -18,7 +18,7 @@ human_reviewed: false
 
 > 踏出轉移門，冷風從坡頂直灌下來，帶著檜木、線香和霜的氣味；腳下是結了薄霜的石板坡道，坡道盡頭一座木造大舞台整個懸在崖外，舞台底下沒有地面，只有星海。
 
-這是第九幕（F086–F095）的原創樓層，以下為 v0.1 骨架加上規格 v1.0 草案（地圖、NPC、任務、怪物與數值表），尚未製作實機。認領紀錄見 [Issue #625](https://github.com/waterdolphinkiller/sao-100-floors/issues/625)。層內寺院、參道、地名、NPC 與 Boss 皆為原創；懸造舞台與連門參道只取其建築形式。全層無魔法，機關一律以建築、聲學與物理解釋。
+這是第九幕（F086–F095）的原創樓層，以下為 v0.1 骨架加上規格 v1.0 草案（地圖、NPC、任務、怪物與數值表）。單人可玩的壓縮版 Demo v0.1 在 [`docs/demos/floor-088/`](../../docs/demos/floor-088/README.md)；完整尺寸的樓層尚未製作。認領紀錄見 [Issue #625](https://github.com/waterdolphinkiller/sao-100-floors/issues/625)。層內寺院、參道、地名、NPC 與 Boss 皆為原創；懸造舞台與連門參道只取其建築形式。全層無魔法，機關一律以建築、聲學與物理解釋。
 
 ## 1. 空間結構與地圖拓撲（Map & Spatial Layout）
 

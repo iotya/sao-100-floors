@@ -1,7 +1,8 @@
 # 第 88 層「懸臺千門」機讀數值總表（Floor 88 Design Spec）
 # 本檔是板音規則、怪物聽覺、Boss 幀數據、掉落報酬與 world_flags 的單一來源；
 # README、boss.md、monsters.md、quests/ 與本檔不一致時，以本檔為準。
-# AI 協作草案：全部數值為提案，沒有實機試作；待層主 @iotya 審校。
+# AI 協作草案：demo_v0_1、solo_demo 與各節的 demo 欄位已做進 docs/demos/floor-088；
+# 其餘完整尺寸與 48 人版的數值仍是提案，沒有試作。難度未經真人試玩，待層主 @iotya 審校。
 floor: 88
 spec_id: "design-spec-floor-088"
 version: "1.0-draft"

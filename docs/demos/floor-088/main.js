@@ -38,13 +38,17 @@ async function boot() {
   let app = null, ready = false;
   const panels = createPanels({ i18n, save, on: {
     start: (fresh) => { if (fresh) return restart(); app.begin(); }, next: () => app.next(), choose: (id) => app.choose(id), resume: () => app.toggleMenu(false), respawn: () => { app.session.respawn(); app.toggleMenu(false); },
-    restart, closeResult: () => { panels.hideResult(); app.resultOpen = false; app.input.lock(); }, setting: (k, v) => { settings()[k] = v; save.write(); app?.applySettings(); if (k === 'lang') { i18n.set(v); panels.redraw(ready); app?.relabel(); } },
+    restart, reload: () => location.reload(), closeResult: () => { panels.hideResult(); app.resultOpen = false; app.input.lock(); }, setting: (k, v) => { settings()[k] = v; save.write(); app?.applySettings(); if (k === 'lang') { i18n.set(v); panels.redraw(ready); app?.relabel(); } },
   } });
   function restart() { save.restart(); location.reload(); }
   panels.drawTitle(false); panels.progress(0.05);
 
   const canvas = $('view'), gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
   if (!gl) { panels.fail(i18n.t('title.nowebgl')); errors.push({ type: 'webgl', message: 'WebGL2 不可用' }); return; }
+  let broken = false;
+  /** 畫面救不回來：停下迴圈與聲音、把進度寫下，說明原因並給「重新載入」。 */
+  function halt() { if (broken) return; const playingNow = Boolean(app?.started), kept = playingNow && save.write(); broken = true; app?.stop(); panels.lost(playingNow ? (kept ? 'lost.saved' : 'lost.unsaved') : null); }
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); errors.push({ type: 'webgl', message: 'WebGL context lost' }); halt(); });
   const q = QUALITY[params.get('q')] ?? QUALITY[settings().quality] ?? QUALITY.standard, renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08; renderer.info.autoReset = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 3000), rig = createCameraRig(camera); scene.add(camera);
@@ -76,20 +80,21 @@ async function boot() {
 
   const hud = createHud($('hud'), i18n);
   let started = false, menuOpen = false, freeCam = null, ratio = 1, lastYaw = 0, occludeT = 0, presses = [], night = false, frames = 0, fps = 0, fpsT = 0, last = performance.now(), saveT = 0;
-  const playing = () => started && !menuOpen && !app.paused && !app.resultOpen && !session.dialogue.active;
-  const input = createInput({ canvas, settings, isPlaying: playing, onMenu: () => { if (started && !app.resultOpen && !session.dialogue.choosing()) { if (session.dialogue.active) app.next(); else app.toggleMenu(!menuOpen); } }, onNext: () => session.dialogue.active && !session.dialogue.choosing() && document.activeElement?.tagName !== 'BUTTON' && (app.next(), true) });
+  const playing = () => started && !broken && !menuOpen && !app.paused && !app.resultOpen && !session.dialogue.active;
+  const input = createInput({ canvas, settings, isPlaying: playing, onMenu: () => { if (started && !broken && !app.resultOpen && !session.dialogue.choosing()) { if (session.dialogue.active) app.next(); else app.toggleMenu(!menuOpen); } }, onNext: () => session.dialogue.active && !session.dialogue.choosing() && document.activeElement?.tagName !== 'BUTTON' && (app.next(), true) });
   const touch = createTouch($('touch'), input, i18n), coarse = matchMedia('(pointer: coarse)');
   const resize = () => { const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio || 1, q.pixelRatio) * ratio; renderer.setPixelRatio(r); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const dynres = createPixelScale({ on: params.get('dynres') !== '0', now: performance.now(), apply: (s) => { ratio = s; resize(); } });
   addEventListener('resize', resize); resize();
 
   // 奧舞台：170 m 內用 Boss 的板面；離開 60 m 以上而且不在畫面裡，就整組不畫
-  const stageSwitch = createStageSwitch(), showStage = () => { camera.updateMatrixWorld(); const on = stageSwitch(camera, Boolean(parts.boss)); farDeck.visible = on.far; if (parts.boss) parts.boss.group.visible = on.boss; };
+  const stageSwitch = createStageSwitch(), showStage = () => { camera.updateMatrixWorld(); const b = parts.boss?.view(), on = stageSwitch(camera, Boolean(b), b && (!session.bossOn || b.defeated) ? b.guardians : null); farDeck.visible = on.far; if (b) { parts.boss.group.visible = on.boss; parts.boss.guardians.group.visible = on.guardians; } };
   const v = new THREE.Vector3(), project = (x, y, z) => { v.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); const side = v.x / Math.max(0.1, Math.abs(v.z)), front = v.z < -0.3; v.applyMatrix4(camera.projectionMatrix); return { side: front ? side : Math.sign(side || 1) * 99, visible: front && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1, x: (v.x * 0.5 + 0.5) * innerWidth, y: Math.max(116, (0.5 - v.y * 0.5) * innerHeight) }; };
 
   app = {
-    input, rig, session, paused: false, resultOpen: false, timeScale: 1, get playing() { return playing(); },
-    begin() { if (started) return; started = true; panels.hideTitle(); $('hud').hidden = false; touch.show(coarse.matches); audio?.unlock(); app.applySettings(); input.setLook(session.player.yaw, 0); input.lock(); last = performance.now(); },
+    input, rig, session, paused: false, resultOpen: false, timeScale: 1, get playing() { return playing(); }, get started() { return started; },
+    stop() { input.clear(); input.unlock(); audio?.setHidden(true); },
+    begin() { if (started || broken) return; started = true; panels.hideTitle(); $('hud').hidden = false; touch.show(coarse.matches); audio?.unlock(); app.applySettings(); input.setLook(session.player.yaw, 0); input.lock(); last = performance.now(); },
     next() { session.dialogue.next(); app.syncPanels(); }, choose(id) { session.dialogue.choose(id); app.syncPanels(); },
     toggleMenu(open) { if (menuOpen === open) return; menuOpen = open; input.clear(); panels.menu(open); audio?.setMuted(open || settings().muted); if (open) input.unlock(); else input.lock(); dynres.reset(performance.now()); },
     setPaused(b) { app.paused = b; input.clear(); }, setHour(h) { skyMs = SUN_MS + (h - 6.9167) * 3.6e6; },
@@ -117,13 +122,18 @@ async function boot() {
       night = session.lantern(); world.update(dt, { player: p, yaw: p.yaw, calm: calm(), night, pixelRatio: renderer.getPixelRatio() });
       if (freeCam) { camera.position.set(freeCam.eye.x, freeCam.eye.y, freeCam.eye.z); camera.rotation.set(freeCam.pitch, freeCam.yaw, 0, 'YXZ'); camera.updateMatrixWorld(); } else rig.update(dt, p, { sneak: inp.sneak, dead: Boolean(session.dead), calm: calm(), shake: fx.camera });
       const fov = FOV - (freeCam ? 0 : fx.camera?.fov ?? 0); if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-      hands.update(d, { armed: session.armed() && !freeCam, combat: parts.combat?.view(), speed: p.speed, calm: calm(), dYaw: p.yaw - lastYaw, pitch: p.pitch, tap: session.tapping, throwing: session.throwing }); lastYaw = p.yaw;
+      hands.update(d, { armed: session.armed() && !freeCam && !session.dialogue.active, combat: parts.combat?.view(), speed: p.speed, calm: calm(), dYaw: p.yaw - lastYaw, pitch: p.pitch, tap: session.tapping, throwing: session.throwing }); lastYaw = p.yaw;
       audio?.update(dt, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, zone: p.zone, windMask: session.windMask(), bossPhase: session.bossOn && !parts.boss?.view().defeated ? parts.boss?.view().phase ?? 0 : 0 });
       sky?.update(skyMs, dt); if (sky) world.lights.fromSky(sky, scene); world.lights.follow(p, world.lanterns, dt, night);
       hud.update(dt, { player: p, combat: parts.combat?.view(), chips: save.data.chips, objective: session.quest.objective(), marker: session.places.markerNear(p), bell, bellKnown: Boolean(save.data.met.sumi), boss: session.bossOn ? parts.boss?.view() : null, bossOn: Boolean(parts.boss) && session.bossOn && !session.quest.get(FLAGS.defeated), project, tap: session.tapping, sneak: Boolean(inp.sneak), prompt: playing() ? session.targets.current : null, calm: calm() });
+      app.syncFade();
+      const notice = started ? save.takeNotice() : null; if (notice) { hud.say(notice, { seconds: 8, talk: true }); if (notice === 'toast.saveOff' && save.status !== 'memory') errors.push({ type: 'save', message: save.status }); }
+    },
+    syncFade() {
       const fadeKey = session.climbing ? 'fade.climb' : session.dead && session.dead.t > 0.8 ? 'fade.dead' : null; if (fadeKey !== app.fadeKey) { app.fadeKey = fadeKey; panels.fade(fadeKey, session.dead ? (session.dead.boss ? 'fade.deadBoss' : 'fade.deadSub') : null); }
     },
     render() { showStage(); renderer.info.reset(); if (pipeline) pipeline.render(scene, camera); else renderer.render(scene, camera); },
+    sword: () => hands.view().drawn,
     stats: () => ({ fps, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, pixelRatio: renderer.getPixelRatio(), dynres: ratio, post: Boolean(pipeline), sharedSky: Boolean(sky), quality: q.label }),
   };
 
@@ -152,13 +162,14 @@ async function boot() {
     }
   }
 
+  document.addEventListener('visibilitychange', () => audio?.setHidden(document.hidden || broken));   // 切到背景就停聲音
   app.syncWorld(); app.applySettings(); installHandle({ app, session, parts, errors, missing }); panels.missing(missing);
   app.tick(1 / 60); app.render(); await breathe(); if (sky) await sky.precompile();   // 先畫一次，天空才知道要為後處理的 render target 編譯
   panels.progress(1); app.render(); ready = true; panels.drawTitle(true);
   if (params.get('debug') === '1') $('debug').hidden = false;
 
   function frame(now) {
-    requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || app.paused) return;
+    if (broken) return; requestAnimationFrame(frame); const ms = now - last; last = now; if (document.hidden || app.paused) return;
     const dt = Math.min(0.05, Math.max(0, ms / 1000)); dynres.sample(now, ms); frames++;
     if ((fpsT += ms) >= 500) { fps = Math.round(frames * 1000 / fpsT); frames = fpsT = 0; if (!$('debug').hidden) { const s = app.stats(), p = session.player; $('debug').textContent = `${s.fps} fps  ${s.drawCalls} calls  ${(s.triangles / 1000).toFixed(0)}k tris  x${s.pixelRatio.toFixed(2)}\n${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}  ${p.zone}  ${pipeline ? '' : i18n.t('hud.debugNoPost')}\nerrors ${errors.length}`; } }
     const live = started && !menuOpen && !app.resultOpen; let left = live ? dt * app.timeScale : 0; while (left > 1e-6) { const s = Math.min(0.05, left); app.tick(s); left -= s; }

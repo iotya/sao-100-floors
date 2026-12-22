@@ -42,7 +42,7 @@ export function createSession({ plan, save, parts = {} }) {
     const m = quest.get(FLAGS.method);
     tracker?.setSolePads(m === 'sung');
     if (m === 'wedged') for (const id of plan.field.wedgeRoute()) plan.field.setState(id, 'wedged');
-    plan.rope.enabled = !quest.get(FLAGS.open);
+    plan.rope.enabled = !quest.get(FLAGS.open); plan.openColumn(Boolean(quest.get(FLAGS.defeated)));
   }
   function place(x, z, yaw, y) {
     const g = plan.groundAt(x, z, y ?? 0);
@@ -156,7 +156,7 @@ export function createSession({ plan, save, parts = {} }) {
     else if (e.type === 'player-moved') slide = { from: { x: p.x, z: p.z }, to: { x: e.x, z: e.z }, seconds: e.seconds ?? 0.3, t: 0 };
     else if (e.type === 'player-fell') onFell(e);
     else if (e.type === 'player-dead') die();
-    else if (e.type === 'boss-defeated') { quest.set(FLAGS.defeated, true); save.write(); }
+    else if (e.type === 'boss-defeated') { quest.set(FLAGS.defeated, true); save.write(); applyMethod(); }
     else if (e.type === 'player-hitbox') {
       const hits = [...(creatures?.applyPlayerHit(e) ?? []), ...(boss && bossOn ? boss.logic.applyPlayerHit(e) : [])];
       if (hits.length) emit('hit-landed', { hits, hitbox: e });
@@ -165,7 +165,7 @@ export function createSession({ plan, save, parts = {} }) {
   const windMask = () => {
     if (p.zone !== Z.gates) return 0;
     const q = plan.gatePath.project(p.x, -p.z);
-    if (q.s > plan.gatePath.length - 1.5 && p.x > 36) return 0;
+    if ((q.s > plan.gatePath.length - 1.5 && p.x > 36) || -p.z > 629.5) return 0;
     return lull ? LULL.mask : plan.gatePath.windAt(q.s);
   };
 
@@ -185,6 +185,8 @@ export function createSession({ plan, save, parts = {} }) {
     /** 放棄 Boss 戰的狀態（傳送離開奧舞台時）。 */
     leaveBoss() { bossOn = false; },
     joinBoss() { bossOn = true; leaveTalk(); },
+    /** 驗收把手傳送前：放下爬梯、倒地與被擊退的狀態。 */
+    settle() { climb = dead = slide = null; if (combat?.view().state === 'dead') combat.revive({ hp: PLAYER.hpMax }); },
     /** 選單的「回到存檔點」：Boss 戰中回到這一階段開頭。 */
     respawn() { climb = null; slide = null; dead = { t: 9, boss: Boolean(boss && bossOn && !boss.logic.view().defeated) }; },
     update(dt, input = {}) {

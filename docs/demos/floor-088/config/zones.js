@@ -70,6 +70,20 @@ export const INNER_STAGE = Object.freeze({
   ladders: [[48, 608, 42], [48, 640, 42]],
   column: { x: 28, y: 640, z: 42, r: 8 }, tiltDeg: 8,
 });
+/**
+ * 登層鋼柱的門與升降梯間。門朝東南，一段橋板接到最後一門前的平台。
+ * 門前的局部座標：u 由門口往外、v 往門的右側（站在門內往外看的左手邊是負），原點在柱面門檻。
+ */
+export const LIFT = (() => {
+  const c = INNER_STAGE.column, yaw = Math.atan2(10, 14), n = [Math.sin(yaw), -Math.cos(yaw)], t = [Math.cos(yaw), Math.sin(yaw)], o = [c.x + n[0] * c.r, c.y + n[1] * c.r];
+  const at = (u, v = 0) => [o[0] + n[0] * u + t[0] * v, o[1] + n[1] * u + t[1] * v], edge = LAST_GATE.rect.y1;
+  const lead = (v) => (edge - o[1] - t[1] * v) / n[1];   // 橋板在 v 處碰到平台北緣時的 u
+  return Object.freeze({
+    yaw, z: c.z, half: 1.3, bridge: 1.35, depth: 3.4, height: 4, origin: Object.freeze(o), at, lead,
+    local: (x, y) => { const dx = x - o[0], dy = y - o[1]; return { u: dx * n[0] + dy * n[1], v: dx * t[0] + dy * t[1] }; },
+    gate: Object.freeze([at(lead(-1.35), -1.35), at(lead(1.35), 1.35)]),
+  });
+})();
 /** 奧舞台傾到最斜時，板面在 x 處的高度；板下的地形與立柱都以它為上限。 */
 export const lowestDeck = (x) => INNER_STAGE.rect.z - Math.max(0, x - INNER_STAGE.rect.x0) * Math.tan(INNER_STAGE.tiltDeg * Math.PI / 180);
 /** 板底立柱：固定的下段收在樑的最低位置之下，上段（stub）跟著板面傾。 */

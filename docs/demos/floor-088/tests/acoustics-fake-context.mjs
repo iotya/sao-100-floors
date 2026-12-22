@@ -14,6 +14,7 @@ export class FakeAudioContext {
   }
   advance(dt) { this.currentTime += dt; }
   resume() { this.state = 'running'; return Promise.resolve(); }
+  suspend() { this.state = 'suspended'; return Promise.resolve(); }
   close() { this.state = 'closed'; return Promise.resolve(); }
   #param(value) {
     const ctx = this, ok = (v, t) => { assert.ok(Number.isFinite(v) && Number.isFinite(t) && t >= 0, `參數 ${v} @ ${t}`); };

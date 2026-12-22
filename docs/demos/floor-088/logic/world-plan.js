@@ -1,6 +1,6 @@
 // 把地形、板格、門列、建物與碰撞體組成一份「世界平面」。不含 Three，Node 可直接用。
 import {
-  PLAZA, TEMPLE as T, FIELD_ENTRY as FE, NORTH_PLATFORM as NP, SLOPE_MOUTH as SM, THOUSAND_GATES as G, LAST_GATE, INNER_STAGE,
+  PLAZA, TEMPLE as T, FIELD_ENTRY as FE, NORTH_PLATFORM as NP, SLOPE_MOUTH as SM, THOUSAND_GATES as G, LAST_GATE, INNER_STAGE, LIFT,
   STONE_STEPS as SS, PLAYER, CLIFF_LINE,
 } from '../config/zones.js';
 import { FIELD } from '../config/field-spec.js';
@@ -106,12 +106,20 @@ export function createWorldPlan({ seed = FIELD.seed } = {}) {
   }
   const L = LAST_GATE.rect, IC = INNER_STAGE.column;
   wall(L.x0, L.y0, 33.9, L.y0, 0.4, 41, 43, 'mouth-rail'); wall(39.6, L.y0, L.x1, L.y0, 0.4, 41, 43, 'mouth-rail');
-  wall(L.x0, L.y0, L.x0, L.y1, 0.4, 41, 43, 'mouth-rail'); wall(L.x0, L.y1, L.x1, L.y1, 0.4, 41, 43, 'mouth-rail');
+  wall(L.x0, L.y0, L.x0, L.y1, 0.4, 41, 43, 'mouth-rail'); wall(L.x0, L.y1, LIFT.gate[0][0], L.y1, 0.4, 41, 43, 'mouth-rail'); wall(LIFT.gate[1][0], L.y1, L.x1, L.y1, 0.4, 41, 43, 'mouth-rail');
   wall(L.x1, L.y0, L.x1, 622.1, 0.4, 41, 43, 'mouth-rail'); wall(L.x1, 625.9, L.x1, L.y1, 0.4, 41, 43, 'mouth-rail');
-  post(IC.x, IC.y, IC.r, 20, 216, 'ascent-column');
+  // 登層鋼柱：外殼是一圈牆，東南面留門；橋板兩側有欄杆。擊破之前，平台邊的柵門與柱門都關著
+  const gapA = Math.asin((LIFT.half + 0.2) / IC.r), turn = 2 * Math.PI - gapA * 2, ringAt = (i) => { const a = LIFT.yaw + gapA + turn * i / 26, r = IC.r - 0.25; return [IC.x + Math.sin(a) * r, IC.y - Math.cos(a) * r]; };
+  for (let i = 0; i < 26; i++) wall(...ringAt(i), ...ringAt(i + 1), 0.5, 20, 216, 'ascent-column');
+  for (const s of [-1, 1]) {
+    wall(...LIFT.at(0.45, s * (LIFT.half + 0.2)), ...LIFT.at(-LIFT.depth, s * (LIFT.half + 0.2)), 0.4, 41, 47, 'lift-wall');
+    wall(...LIFT.at(0.45, s * LIFT.bridge), ...LIFT.at(LIFT.lead(s * LIFT.bridge), s * LIFT.bridge), 0.12, 41, 43.1, 'bridge-rail');
+  }
+  wall(...LIFT.at(-LIFT.depth, -LIFT.half), ...LIFT.at(-LIFT.depth, LIFT.half), 0.3, 41, 47, 'lift-wall');
+  const shut = [wall(...LIFT.gate[0], ...LIFT.gate[1], 0.24, 41, 43.4, 'column-gate'), wall(...LIFT.at(0.3, -LIFT.half), ...LIFT.at(0.3, LIFT.half), 0.3, 41, 47, 'column-door')];
 
   return {
-    field, stageBoards, gatePath, houses, terrain, collision: col, rope, cliffLine: CLIFF_LINE, steps: SS,
+    field, stageBoards, gatePath, houses, terrain, collision: col, rope, /** 擊破之後打開往柱門的柵門與門。 */ openColumn(on) { for (const c of shut) c.enabled = !on; }, cliffLine: CLIFF_LINE, steps: SS,
     groundAt: terrain.groundAt, zoneAt: terrain.zoneAt, moveCircle: col.moveCircle,
     /** 腳下的板（木板才會響）：萬板原與大舞台共用。 */
     plateAt: (x, z) => field.plateAt(x, z) ?? stageBoards.plateAt(x, z),

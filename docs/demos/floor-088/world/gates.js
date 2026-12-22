@@ -4,7 +4,8 @@ import { Batch, Kit } from './geo.js';
 import { splitInstanced } from './chunks.js';
 import { addRoof } from './roof.js';
 import { floorRect, floorQuad, stoneRail, courtWall } from './paths.js';
-import { SLOPE_MOUTH as SM, THOUSAND_GATES as G, LAST_GATE, INNER_STAGE, STAGE_POSTS, CEILING_Z } from '../config/zones.js';
+import { SLOPE_MOUTH as SM, THOUSAND_GATES as G, LAST_GATE, INNER_STAGE, LIFT, STAGE_POSTS } from '../config/zones.js';
+import { buildColumn } from './ascent-column.js';
 import { SHEDS } from '../logic/world-plan.js';
 import { SUN_DIR, PALETTE as P } from '../config/look.js';
 import { createRng, hash2 } from '../logic/rng.js';
@@ -101,7 +102,7 @@ export function createGates(ctx, plan, mats, lanterns) {
   const Q = LAST_GATE.rect;
   floorRect(kit, 'paving', P.stone, Q, Q.z + 0.004);
   kit.piece('stone', P.stoneDark, Q.x1 - Q.x0, 7, Q.y1 - Q.y0 + 0.2, (Q.x0 + Q.x1) / 2 - 0.1, Q.z - 3.52, -(Q.y0 + Q.y1) / 2, { bevel: 0.1 });
-  for (const [a, b] of [[[Q.x0, Q.y0], [33.9, Q.y0]], [[39.6, Q.y0], [Q.x1 - 0.3, Q.y0]], [[Q.x0, Q.y0], [Q.x0, Q.y1]], [[Q.x0, Q.y1], [Q.x1 - 0.3, Q.y1]], [[Q.x1 - 0.3, Q.y0], [Q.x1 - 0.3, 622.1]], [[Q.x1 - 0.3, 625.9], [Q.x1 - 0.3, Q.y1]]]) stoneRail(kit, [...a, Q.z], [...b, Q.z], { h: 0.85, every: 2.3 });
+  for (const [a, b] of [[[Q.x0, Q.y0], [33.9, Q.y0]], [[39.6, Q.y0], [Q.x1 - 0.3, Q.y0]], [[Q.x0, Q.y0], [Q.x0, Q.y1]], [[Q.x0, Q.y1], [LIFT.gate[0][0] - 0.12, Q.y1]], [[LIFT.gate[1][0] + 0.12, Q.y1], [Q.x1 - 0.3, Q.y1]], [[Q.x1 - 0.3, Q.y0], [Q.x1 - 0.3, 622.1]], [[Q.x1 - 0.3, 625.9], [Q.x1 - 0.3, Q.y1]]]) stoneRail(kit, [...a, Q.z], [...b, Q.z], { h: 0.85, every: 2.3 });
   for (const y of [621.9, 626.1]) lanterns.add(42.6, y, 45.2, { scale: 1.35 });
 
   // 奧舞台板底的立柱（板面、樑、欄杆由 B 包做）
@@ -109,17 +110,8 @@ export function createGates(ctx, plan, mats, lanterns) {
   for (const { i, j, x, y, foot, top } of STAGE_POSTS) { kit.post('hinoki', hash2(i, j, 71) < 0.5 ? P.hinokiOld : '#8d6f49', 0.42, top - foot, x, foot, -y, { seg: 12 }); kit.post('steel', P.steel, 0.47, 0.5, x, top - 0.5, -y, { seg: 12 }); }
   for (const z of [33.6, 27, 18]) { for (let j = 0; j < 5; j++) kit.piece('hinoki', '#8d6f49', z > 30 ? 40 : 30, 0.42, 0.24, z > 30 ? 64 : 69, z, -(I.y0 + 1.2 + j * 9.4), { bevel: 0.03 }); for (let i = z > 30 ? 1 : 2; i < 5; i++) kit.piece('hinoki', '#8d6f49', 0.24, 0.42, 40, I.x0 + 1.4 + i * 9.3, z - 0.46, -624, { bevel: 0.03 }); }
 
-  // 登層鋼柱：直徑 16 m，鉚接鋼板一圈一圈往上
-  const C = INNER_STAGE.column;
-  kit.post('steel', P.steel, C.r - 0.25, CEILING_Z - 24, C.x, 24, -C.y, { seg: 40, jitter: 0 });
-  for (let y = 40; y < CEILING_Z; y += 7) kit.post('steel', '#465162', C.r + 0.05, 0.7, C.x, y, -C.y, { seg: 40, jitter: 0.05 });
-  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.2832; kit.piece('steel', '#465162', 0.55, CEILING_Z - 26, 0.4, C.x + Math.sin(a) * C.r, (CEILING_Z + 26) / 2, -C.y + Math.cos(a) * C.r, { yaw: a, bevel: 0.05 }); }
-  // 柱門朝東南（面向平台），勝利後亮起
-  const da = Math.atan2(38 - C.x, -(626 - C.y)), dx = C.x + Math.sin(da) * (C.r + 0.12), dz = -C.y + Math.cos(da) * (C.r + 0.12);
-  kit.piece('steel', '#2c343f', 3.6, 5.2, 0.7, dx, 44.4, dz, { yaw: da, bevel: 0.1 });
-  for (const s of [-1, 1]) kit.piece('bright', P.steelBright, 0.24, 4.6, 0.84, dx + Math.cos(da) * s * 1.55, 44.3, dz - Math.sin(da) * s * 1.55, { yaw: da, bevel: 0.04 });
-  const triangles = kit.finish(group, { name: 'gates' });
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 4.3), new THREE.MeshBasicMaterial({ color: '#0b0f16' })); door.position.set(dx + Math.sin(da) * 0.37, 44.2, dz + Math.cos(da) * 0.37); door.rotation.y = da; door.name = 'gates:column-door'; group.add(door);
+  const column = buildColumn(kit, mats, group, lanterns);
+  const triangles = kit.finish(group, { name: 'gates' }); for (const m of group.children) if (/^gates:(bright|bronze|flame)$/.test(m.name)) m.castShadow = false;   // 小五金與燈管，影子看不出來
 
   // 封坂繩：粗麻繩與紙垂，選擇之後垂落
   const rb = new Batch(14); rb.tint(P.rope, 0).tube(Array.from({ length: 13 }, (_, i) => { const t = i / 12; return new THREE.Vector3((t - 0.5) * 3.5, 1.02 - Math.sin(t * Math.PI) * 0.17, 0); }), 0.062, 8);
@@ -130,9 +122,9 @@ export function createGates(ctx, plan, mats, lanterns) {
 
   const light = createLightBars(plan, group);
   return {
-    group, triangles, rope, door, lampOf, light,
-    update(p, dt, calm) { for (const k of cells) k.update(p); light.update(dt, calm); },
-    openDoor(on) { door.material.color.set(on ? '#ffe2ae' : '#0b0f16'); },
+    group, triangles, rope, column, lampOf, light,
+    update(p, dt, calm) { for (const k of cells) k.update(p); light.update(dt, calm); column.update(dt); },
+    openDoor: column.open,
     openRope(on) { rope.visible = !on; plan.rope.enabled = !on; },
   };
 }

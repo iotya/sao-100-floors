@@ -33,11 +33,11 @@ export function look(eye, at) {
   const p = { x: eye.x, y: eye.y - 1.6, z: eye.z };
   world.update(1 / 60, { player: p, yaw: 0, calm: false }); scene.updateMatrixWorld(true);
   const cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 3000); cam.position.copy(eye); cam.lookAt(at.x, at.y, at.z); cam.updateMatrixWorld();
-  const on = stageSwitch(cam, Boolean(parts.boss)); far.visible = on.far; if (parts.boss) parts.boss.group.visible = on.boss;
+  const on = stageSwitch(cam, Boolean(parts.boss), parts.boss?.view().guardians); far.visible = on.far; if (parts.boss) { parts.boss.group.visible = on.boss; parts.boss.guardians.group.visible = on.guardians; }
   const sun = world.lights.sun; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); sun.shadow.updateMatrices(sun); const a = measure(cam, false), b = measure(sun.shadow.camera, true);
   return { calls: a.calls + b.calls, triangles: Math.round(a.triangles + b.triangles) };
 }
-const views = [...CAMERAS.map((c) => [`${c.id} ${c.name}`, c.eye, c.look]), ['町內往北', [0, 60, 6], [0, 120, 8]], ['板原往北', [0, 268, 7.6], [0, 340, 4]], ['坂口回望', [-6, 432, 13.6], [0, 300, 4]], ['舞台回望', [80, 180, 17.2], [0, 120, 8]], ['奧舞台', [50, 624, 43.6], [70, 624, 44]]];
+const views = [...CAMERAS.map((c) => [`${c.id} ${c.name}`, c.eye, c.look]), ['町內往北', [0, 60, 6], [0, 120, 8]], ['板原往北', [0, 268, 7.6], [0, 340, 4]], ['坂口回望', [-6, 432, 13.6], [0, 300, 4]], ['舞台回望', [80, 180, 17.2], [0, 120, 8]], ['奧舞台', [50, 624, 43.6], [70, 624, 44]], ['柱門往南', [35, 630.6, 43.6], [35, 500, 43.6]], ['升降梯往外', [31.2, 635.6, 43.6], [50, 600, 43.6]]];
 for (const [name, eye, at] of views) test(`${name}：繪製次數與三角面在上限內`, (t) => {
   const m = look(new THREE.Vector3().copy(toThree(...eye)), toThree(...at)); t.diagnostic(`${m.calls} draw calls、${m.triangles} 三角面`);
   assert.ok(m.calls < LIMIT.calls, `${m.calls} draw calls`); assert.ok(m.triangles < LIMIT.triangles, `${m.triangles} 三角面`);
@@ -45,6 +45,11 @@ for (const [name, eye, at] of views) test(`${name}：繪製次數與三角面在
 
 test('所有頂點都是有限值；實例沒有歪掉', () => {
   scene.traverse((o) => { if (!o.isMesh) return; const a = o.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 97) assert.ok(Number.isFinite(a[i]), o.name); if (o.isInstancedMesh) for (let i = 0; i < o.count * 16; i++) assert.ok(Number.isFinite(o.instanceMatrix.array[i]), o.name); });
+});
+
+test('兩尊只在還沒開戰或已經打完、又不在畫面裡時不畫；戰鬥中一律照畫', () => {
+  const cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.08, 3000), both = [{ pos: { x: 70, z: -634 } }, { pos: { x: 70, z: -614 } }], at = (x, z) => { cam.position.set(50, 43.6, -624); cam.lookAt(x, 43.6, z); cam.updateMatrixWorld(); };
+  at(20, -624); assert.deepEqual(stageSwitch(cam, true, both), { far: false, boss: true, guardians: false }); assert.equal(stageSwitch(cam, true).guardians, true); at(70, -624); assert.equal(stageSwitch(cam, true, both).guardians, true);
 });
 
 test('切塊之後，板的下沉與換色仍找得到對的那一片', () => {

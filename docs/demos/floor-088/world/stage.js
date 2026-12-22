@@ -86,5 +86,5 @@ export function createStage(ctx, plan, mats) {
     o.position.set(x, y, z2); o.scale.setScalar(1.25); o.quaternion.setFromUnitVectors(up, dir); o.updateMatrix(); rm.setMatrixAt(i, o.matrix); rm.setColorAt(i, c.set(P.rivet));
   });
   rm.name = 'stage:rivets'; rm.computeBoundingSphere(); group.add(rm);
-  return { group, triangles, deck };
+  return { group, triangles, deck, rivets: rm };
 }

@@ -112,6 +112,8 @@ export function createAudio({ listener = null, AudioContextClass = globalThis.Au
       io[kind].gain.setTargetAtTime(level, io.context.currentTime, 0.03);
     },
     setMuted(b) { muted = b; if (io) io.master.gain.setTargetAtTime(b ? 0 : volumes.master, io.context.currentTime, 0.03); },
+    /** 分頁藏起來時停掉整個 AudioContext，回來再接著播。還沒 unlock 就沒有東西可停。 */
+    setHidden(b) { if (io) (b ? io.context.suspend() : io.context.resume()).catch(onError); },
     dispose() {
       disposed = true;
       if (!io) return;

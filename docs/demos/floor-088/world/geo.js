@@ -73,10 +73,10 @@ export class Batch {
     return this;
   }
   /** 直立（沿 y）圓台。cap：是否封兩端。 */
-  cyl(rTop, rBottom, h, seg = 12, cap = true, scale = 1, turns = null) {
-    const slope = (rBottom - rTop) / h, len = turns ?? Math.PI * (rTop + rBottom);
+  cyl(rTop, rBottom, h, seg = 12, cap = true, scale = 1, turns = null, arc = Math.PI * 2, start = 0) {
+    const slope = (rBottom - rTop) / h, len = turns ?? arc / 2 * (rTop + rBottom);
     for (let i = 0; i < seg; i++) {
-      const a = i / seg * Math.PI * 2, b = (i + 1) / seg * Math.PI * 2;
+      const a = start + i / seg * arc, b = start + (i + 1) / seg * arc;
       const na = V(Math.sin(a), slope, Math.cos(a)), nb = V(Math.sin(b), slope, Math.cos(b));
       const p = (r, t, y) => V(Math.sin(t) * r, y, Math.cos(t) * r);
       const A = p(rBottom, a, -h / 2), B = p(rBottom, b, -h / 2), C = p(rTop, b, h / 2), D = p(rTop, a, h / 2), ua = i / seg * len * scale, ub = (i + 1) / seg * len * scale;

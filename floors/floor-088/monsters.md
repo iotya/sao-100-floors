@@ -5,7 +5,7 @@ doc_type: "monster-bestiary"
 level_range: "108-111"
 magic_allowed: false
 ai_assisted: true
-ai_role: "三種怪物的名稱與食性關係出自 v0.1 README；等級、數值、聽覺規則、招式與掉落皆為 AI 提案，沒有實機試作"
+ai_role: "三種怪物的名稱與食性關係出自 v0.1 README；等級、數值、聽覺規則、招式與掉落皆為 AI 提案；行為與招式已做進 v0.1 Demo，掉落未實作，難度未經真人試玩"
 human_curator: "@iotya"
 human_reviewed: false
 ---
@@ -14,7 +14,7 @@ human_reviewed: false
 
 > 依 `systems/progression-curve.yaml` 第九幕基準（Lv.106–120）。對照用的玩家是 Lv.110、HP 21,582（`CORE_MECHANICS_SPEC.md` 的血量公式）。所有招式的前搖都在 0.8 秒以上。機讀數值在 [`design-spec.yaml`](./design-spec.yaml) 的 `monster_hearing` 與 `monsters`，兩邊不一致時以該檔為準。
 >
-> ACL 查詢結果（2026-12-22，`node scripts/acl_search.mjs --query 鼬`、`--query 鴞`、`--query 蟲`）：鼬與鴞沒有符合的登記；蟲只命中第 47 層的蝴蝶環境動畫，不適用。三種怪物目前只有文字，沒有模型。
+> ACL 查詢結果（2026-12-22，`node scripts/acl_search.mjs --query 鼬`、`--query 鴞`、`--query 蟲`）：鼬與鴞沒有符合的登記；蟲只命中第 47 層的蝴蝶環境動畫，不適用。三種怪物的模型是 Demo 內以程式產生的（`docs/demos/floor-088/creatures/`），沒有獨立模型檔，也還沒登記到 ACL。
 
 ## 0. 這一層的怪物怎麼找到你
 

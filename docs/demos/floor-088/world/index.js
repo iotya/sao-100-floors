@@ -40,7 +40,7 @@ export function createWorld(ctx, plan) {
       for (const [k, [a, b]] of Object.entries(VISIBLE)) parts[k].group.visible = y >= a && y <= b;
       if (plain.group.visible) plain.update(state.player, y > 190 && y < 450);
       if (gates.group.visible) gates.update(state.player, dt, state.calm);
-      stage.deck.castShadow = y < 260;
+      stage.deck.castShadow = y < 260; stage.rivets.visible = y < 480;   // 鉚釘 14 cm，300 m 外不到一個像素
       landView.update(state.player, dt);
       lights.follow(state.player, lanterns, dt, state.night);
       for (const p of [town, temple, lanterns, sky, npcs, ambient, rings, details]) p.update(dt, state);

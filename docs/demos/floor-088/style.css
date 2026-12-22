@@ -60,7 +60,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #dialogue .next { display: block; margin: 4px 0 0 auto; background: none; border: 0; padding: 7px 4px; cursor: pointer; color: var(--wood-lt); }
 #dialogue .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; } #dialogue .choices button { text-align: left; padding: 11px 15px; cursor: pointer; font: 600 17px/1.5 var(--serif); } #dialogue .choices small { display: block; font: 500 13px/1.55 var(--sans); margin-top: 3px; }
 #dialogue .choices button:hover, .btn:hover { filter: brightness(1.1); }
-#menu, #result { position: fixed; inset: 0; display: grid; place-items: center; background: #070b18b8; overflow: auto; padding: 20px; touch-action: pan-y; }
+#menu, #result, #lost { position: fixed; inset: 0; display: grid; place-items: center; background: #070b18b8; overflow: auto; padding: 20px; touch-action: pan-y; }
 .sheet { width: min(500px, 100%); padding: 22px 28px 24px; } .sheet h2 { margin: 0 0 12px; font: 700 25px var(--serif); }
 .sheet label { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 6px 0; border-bottom: 1px solid #5a3f2455; font-weight: 500; } .sheet label input[type=range] { width: 168px; accent-color: #7a1f14; } .sheet label input[type=checkbox] { width: 19px; height: 19px; accent-color: #7a1f14; }
 .sheet select { font: inherit; background: #f2e3c0; color: var(--ink); border: 1px solid #5a3f24; padding: 3px 8px; } .sheet .note { font-size: 12px; margin: 6px 0 0; opacity: .8; }

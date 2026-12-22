@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { table, KEYS, createI18n } from '../ui/i18n.js';
-import { createSave, freshSave, normalise } from '../logic/save.js';
+import { table, KEYS, LANGS, createI18n } from '../ui/i18n.js';
+import { createSave, freshSave, normalise, BACKUP_KEY, CHOICES } from '../logic/save.js';
+import { SAVE_KEY } from '../config/zones.js';
+import { QUALITY } from '../config/look.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), MINE = ['config', 'logic', 'world', 'player', 'ui'];
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
@@ -46,7 +48,18 @@ test('存檔：寫入、讀回、重新開始保留設定；壞存檔不會讓�
   const box = new Map(), storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) }, a = createSave(storage);
   a.data.flags.flag_f088_quiet_road_method = 'sung'; a.data.checkpoint = 'cp-steps'; a.data.settings.lang = 'en'; assert.ok(a.write()); assert.deepEqual([...box.keys()], ['sao100_f088_demo_v1']);
   const b = createSave(storage); assert.ok(b.resumable); assert.deepEqual(b.data, a.data); b.restart(); assert.deepEqual(b.data.flags, {}); assert.equal(b.data.settings.lang, 'en');
-  box.set('sao100_f088_demo_v1', '{壞掉'); const c = createSave(storage); assert.notEqual(c.status, 'ok'); assert.equal(c.data.checkpoint, 'cp-gate'); assert.equal(c.resumable, false);
+  assert.equal(b.takeNotice(), null); box.set('sao100_f088_demo_v1', '{壞掉'); const c = createSave(storage); assert.notEqual(c.status, 'ok'); assert.equal(c.data.checkpoint, 'cp-gate'); assert.equal(c.resumable, false);
   const odd = normalise({ ...freshSave(), checkpoint: 'nowhere', chips: 999, flags: { other: 1, flag_f088_x: {} }, settings: { master: 'loud' } }); assert.equal(odd.checkpoint, 'cp-gate'); assert.deepEqual(odd.flags, {}); assert.equal(odd.chips, 6); assert.equal(odd.settings.master, 0.8);
-  const full = createSave({ getItem: () => null, setItem: () => { throw new Error('滿了'); } }); assert.equal(full.write(), false); assert.match(full.status, /滿了/);
+  assert.equal(c.takeNotice(), 'toast.saveBroken'); assert.equal(c.takeNotice(), null); assert.equal(box.get(BACKUP_KEY), '{壞掉'); assert.equal(box.get('sao100_f088_demo_v1'), '{壞掉', '開頁當下還沒覆寫'); c.write(); assert.equal(JSON.parse(box.get('sao100_f088_demo_v1')).version, 1); assert.equal(box.get(BACKUP_KEY), '{壞掉');
+  const full = createSave({ getItem: () => null, setItem: () => { throw new Error('滿了'); } }); assert.equal(full.write(), false); assert.match(full.status, /滿了/); assert.equal(full.takeNotice(), 'toast.saveOff'); full.write(); assert.equal(full.takeNotice(), null, '寫入失敗只提示一次');
+});
+test('存檔：不認得的版本先備份，不同的壞檔各留一份；備份不了就不碰原檔', () => {
+  const box = new Map(), storage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) }, later = JSON.stringify({ version: 99, flags: { a: 1 } }); box.set(SAVE_KEY, later); const a = createSave(storage); assert.match(a.status, /99/); assert.equal(a.takeNotice(), 'toast.saveBroken'); a.write(); assert.equal(box.get(BACKUP_KEY), later);
+  box.set(SAVE_KEY, 'null'); createSave(storage).write(); assert.equal(box.get(BACKUP_KEY), later, '先前的備份不被蓋掉'); assert.equal(box.get(`${BACKUP_KEY}_2`), 'null'); box.set(SAVE_KEY, later); createSave(storage); assert.equal(box.size, 3, '同一份不重複備份');
+  const kept = new Map([[SAVE_KEY, '{x']]), full = createSave({ getItem: (k) => kept.get(k) ?? null, setItem: () => { throw new Error('滿了'); } }); assert.equal(full.takeNotice(), 'toast.saveSealed'); assert.equal(full.write(), false); assert.deepEqual([...kept], [[SAVE_KEY, '{x']]);
+  const part = createSave({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { if (k !== SAVE_KEY) throw new Error('滿了'); kept.set(k, v); } }); assert.equal(part.write(), false); assert.equal(kept.get(SAVE_KEY), '{x', '只有備份寫不進去時，也不能蓋掉原檔');
+});
+test('存檔：設定夾在範圍內、不認得的選項回預設、存檔點只認自己的鍵', () => {
+  const n = (settings, more = {}) => normalise({ ...freshSave(), ...more, settings }), s = n({ master: 7, effects: -1, sensitivity: 99, music: 0.3, lang: 'fr', quality: 'ultra', muted: 'yes' }).settings; assert.deepEqual([s.master, s.effects, s.sensitivity, s.music, s.lang, s.quality, s.muted], [1, 0, 2.5, 0.3, 'zh', 'standard', false]); assert.equal(n({ sensitivity: 0 }).settings.sensitivity, 0.3);
+  for (const key of ['toString', 'constructor', '__proto__', 3, null]) assert.equal(n({}, { checkpoint: key }).checkpoint, 'cp-gate', String(key)); assert.deepEqual(CHOICES.lang, [...LANGS]); assert.deepEqual(CHOICES.quality, Object.keys(QUALITY));
 });

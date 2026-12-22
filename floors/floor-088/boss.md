@@ -17,7 +17,7 @@ human_reviewed: false
 
 # 👹 Boss 檔案：懸臺雙仁王（The Twin Guardians of the Hanging Stage）
 
-v0.1 草案，尚未實機試作；秒數與尺寸是設計目標，不是量測值。全戰無魔法：傷害來自體重、木骨鋼身的動能與聲壓。
+v0.1 草案。單人版三個階段已做進 [`docs/demos/floor-088/`](../../docs/demos/floor-088/README.md)，數值見 `design-spec.yaml` 的 `solo_demo`；48 人版尚未試作，秒數與尺寸是設計目標。難度還沒有真人試玩。全戰無魔法：傷害來自體重、木骨鋼身的動能與聲壓。
 
 每招的判定形狀、傷害、硬直與場地數值在 [`design-spec.yaml`](./design-spec.yaml) 的 `boss_spec`；場地座標在 [`map.yaml`](./map.yaml) 的 `inner-stage`。
 

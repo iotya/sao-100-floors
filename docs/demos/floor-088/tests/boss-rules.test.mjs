@@ -1,6 +1,7 @@
 // ai_assisted: true · ai_role: 雙仁王規則的測試 · human_curator: "@iotya" · human_reviewed: false
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createArena } from '../boss/arena.js';
 import { createTwinGuardians } from '../boss/twin-guardians.js';
 import { BOSS, MOVES } from '../boss/moves.js';
@@ -85,6 +86,26 @@ test('第 3 階段：拔柱 8 秒、板面斜 8 度、共用一條血、拔柱�
   let v = s.t.view(); assert.equal(v.sharedHp, BAR * 0.75); assert.equal(v.tilt, 8); assert.ok(v.poles);
   cut(s, 1, 1000); assert.equal(s.t.view().sharedHp, BAR * 0.75 - 1000);
   cut(s, 0, BAR); s.run(1); v = s.t.view(); assert.ok(v.defeated); assert.equal(s.log.filter(e => e.type === 'boss-defeated').length, 1);
+});
+
+test('第 3 階段：一刀同時砍中兩尊，共用的血只扣一次', () => {
+  const s = began(setup()); s.t.debug.skipTo(3); s.run(40, v => v.phase === 3 && !v.sequence); const before = s.t.view().sharedHp;
+  const hits = s.t.applyPlayerHit({ shape: { kind: 'circle', radius: 60 }, pos: { x: 64, y: 42, z: -624 }, yaw: 0, damage: 1000 }).filter(h => h.damage > 0 || h.shared);
+  assert.equal(hits.length, 2); assert.equal(hits.filter(h => h.shared).length, 1); assert.equal(before - s.t.view().sharedHp, Math.max(...hits.map(h => h.damage)));
+});
+
+test('第 2 階段：上一次交位開始轉身，到下一次開始集合，正好 35 秒', () => {
+  const s = began(setup()); let t = 0, begin = null, gather = null; s.t.debug.skipTo(2);
+  s.run(90, () => { t += STEP; for (const e of s.log.splice(0)) if (e.type === 'boss-exchange') { if (e.stage === 'begin') begin ??= t; if (e.stage === 'gather' && begin !== null) gather ??= t; } return gather !== null; });
+  assert.ok(Math.abs(gather - begin - 35) < 0.05, `${gather - begin}`);
+});
+
+test('招式、墜洞、交位、格擋的數值與 design-spec 對得上', () => {
+  const spec = fs.readFileSync(new URL('../../../../floors/floor-088/design-spec.yaml', import.meta.url), 'utf8').replaceAll('\r', ''), demo = spec.slice(spec.indexOf('\n  solo_demo:'), spec.indexOf('\nrewards:')), one = (text, re) => Number(text.match(re)[1]);
+  const listed = Object.fromEntries([...demo.slice(demo.indexOf('    damage:'), demo.indexOf('    attack_token')).matchAll(/^ {6}(\w+): (\d+)$/gm)].map(m => [m[1], Number(m[2])]));
+  assert.deepEqual(Object.fromEntries(Object.entries(MOVES).map(([id, m]) => [id, m.damage])), listed); assert.equal(Object.keys(listed).length, 7);
+  for (const [id, m] of Object.entries(MOVES)) assert.equal(m.damage, Math.round(one(spec, new RegExp(`- id: "${id}"[\\s\\S]*?raid: (\\d+)`)) * 0.55 / 100) * 100, `${id} 等於 raid × 0.55`);
+  assert.equal(BOSS.fall.pct, one(demo, /fall_damage_pct: (\d+)/)); assert.equal(BOSS.fall.climb, one(demo, /climb_back_s: ([\d.]+)/)); assert.equal(BOSS.exchange.every, one(demo, /exchange_every_s: ([\d.]+)/)); assert.equal(BOSS.hpPerBar, one(demo, /hp_per_bar: (\d+)/));
 });
 
 test('死亡重試：回到階段開頭，前一階段的血量不回復，破板保留', () => {

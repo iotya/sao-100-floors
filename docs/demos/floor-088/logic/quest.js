@@ -1,6 +1,7 @@
 // 主線旗標、目標與量路。旗標名稱與 quests/quest-f088-quiet-board-road.md 相同。
 import { defineQuests, createQuestLog } from '../../../shared/quest-log/quest-log.js';
 import { FIELD } from '../config/field-spec.js';
+import { LIFT } from '../config/zones.js';
 
 export const FLAGS = Object.freeze({
   firstSight: 'flag_f088_first_sight_stage', survey: 'flag_f088_board_survey_done', method: 'flag_f088_quiet_road_method',
@@ -48,7 +49,7 @@ export function createQuest({ save, plateById }) {
     /** 目前目標：{ key, vars, at }。key 對應 ui/i18n.js。 */
     objective() {
       const f = flags(), cp = save.data.checkpoint;
-      if (f[FLAGS.defeated]) return { key: 'obj.column', at: [36, 632] };
+      if (f[FLAGS.defeated]) return { key: 'obj.column', at: LIFT.at(0) };
       if (f[FLAGS.open]) return cp === 'cp-last-gate' ? { key: 'obj.boss', at: [64, 624] } : { key: 'obj.gates', at: [36, 548] };
       if (f[FLAGS.survey]) return { key: 'obj.yura', at: [-6, 440] };
       if (atSteps || ['cp-steps', 'cp-slope-mouth', 'cp-last-gate'].includes(cp)) {

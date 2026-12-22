@@ -1,7 +1,7 @@
 // 地面高度的唯一來源：groundAt(x, z, fromY)。畫面、玩家、怪物與測試都問它。
 import {
   PLAZA, SLOPE, TEMPLE as T, STONE_STEPS as SS, FIELD_ENTRY as FE, NORTH_PLATFORM, SLOPE_MOUTH, THOUSAND_GATES as G,
-  LAST_GATE, INNER_STAGE, ZONES as Z,
+  LAST_GATE, INNER_STAGE, LIFT, ZONES as Z,
 } from '../config/zones.js';
 import { cliffX, slopeCenterX, slopeHeight, profileHeight, SHOP } from './town-plan.js';
 import { sampleLine, projectOnLine } from './polyline.js';
@@ -60,6 +60,7 @@ export function createTerrain({ field, stageBoards, gatePath, getArena = () => n
   }
   function gateSlope(x, y) {
     if (inRect(LAST_GATE.rect, x, y)) return at(LAST_GATE.rect.z, 'stone', Z.gates);
+    if (y > LAST_GATE.rect.y1 && x > 28 && x < 40) { const { u, v } = LIFT.local(x, y); if (Math.abs(v) <= LIFT.bridge + 0.1 && u > -LIFT.depth) return at(LIFT.z, 'stone', Z.gates); }   // 往柱門的橋板與升降梯間
     if (Math.hypot(x - G.gap.x, y - G.gap.y) <= G.gap.r) return at(G.gap.z, 'stone', Z.gates);
     const p = gatePath.project(x, y);
     return p.d <= G.width / 2 + G.shoulder ? at(gatePath.heightAt(p.s), 'stone', Z.gates, { s: p.s }) : null;

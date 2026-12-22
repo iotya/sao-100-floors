@@ -43,7 +43,7 @@ export function installBrowser({ saved = null } = {}) {
   Object.assign(globalThis, { document, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, location: { search: '', href: 'http://127.0.0.1/', reload() { globalThis.__reloaded = true; } }, matchMedia: () => Object.assign(new EventTarget(), { matches: false }), localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) }, addEventListener: win.addEventListener.bind(win), removeEventListener() {}, dispatchEvent: win.dispatchEvent.bind(win), requestAnimationFrame: (f) => frames.push(f), window: globalThis, self: globalThis });
   const real = globalThis.fetch; globalThis.fetch = async (u) => (String(u).startsWith('file:') ? new Response(fs.readFileSync(new URL(u))) : real === undefined ? null : Promise.reject(new Error(`測試不連外：${u}`)));
   return {
-    ids, store, frames: (n) => { for (let i = 0; i < n; i++) { const list = frames.splice(0); now += 1000 / 60; for (const f of list) f(now); } },
+    ids, store, frames: (n, gap = 1000 / 60) => { for (let i = 0; i < n; i++) { const list = frames.splice(0); now += gap; for (const f of list) f(now); } },
     key: (code, type = 'keydown') => win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code })),
     async ready() { for (let i = 0; i < 1200; i++) { const h = globalThis.__f088; if (h?.step && ids.title.querySelector('.actions').all('button').length > 1) return h; if (h?.errors.some((e) => e.type === 'boot')) throw new Error(h.errors.find((e) => e.type === 'boot').message); await new Promise((r) => { setTimeout(r, 25); }); } throw new Error('等不到開機完成'); },
   };

@@ -4,7 +4,7 @@ import { LANGS } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 export function createPanels({ i18n, save, on }) {
-  const t = i18n.t, title = $('title'), dialogue = $('dialogue'), menu = $('menu'), result = $('result'), fade = $('fade'), missing = $('missing');
+  const t = i18n.t, title = $('title'), dialogue = $('dialogue'), menu = $('menu'), result = $('result'), fade = $('fade'), missing = $('missing'), lost = $('lost');
   const loadText = title.querySelector('.load span'), loadBar = title.querySelector('.load i'); let sure = false, missed = [];
   const button = (label, fn, cls = '') => el(`button.btn${cls}`, { type: 'button', onclick: fn }, label);
   function drawTitle(ready) {
@@ -46,6 +46,8 @@ export function createPanels({ i18n, save, on }) {
         el('div.rows', {}, button(t('result.stay'), on.closeResult, '.red'), button(t('title.restart'), on.restart, '.flat'))));
       result.hidden = false; result.querySelector('button').focus({ preventScroll: true });
     },
+    /** 繪圖資源被收走：說明原因，只留「重新載入」。note 是進度有沒有存下來的文字鍵。 */
+    lost(note) { menu.hidden = result.hidden = dialogue.hidden = true; lost.replaceChildren(el('div.sheet.plaque', {}, el('h2', {}, t('lost.title')), el('p', {}, t('lost.body')), note ? el('p', {}, t(note)) : '', el('div.rows', {}, button(t('lost.reload'), on.reload, '.red')))); lost.hidden = false; lost.querySelector('button').focus({ preventScroll: true }); },
     hideResult() { result.hidden = true; },
     fade(key, sub) { fade.style.opacity = key ? 1 : 0; if (key) { text(fade.querySelector('p'), t(key)); text(fade.querySelector('small'), sub ? t(sub) : ''); } },
     missing(list) { missed = list; missing.hidden = !list.length; missing.replaceChildren(el('b', {}, t('missing.title')), ...list.map((k) => el('div', {}, t(`missing.${k}`)))); },

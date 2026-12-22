@@ -1,6 +1,7 @@
 // 可互動的東西：三名 NPC、六片樣板、告示、石標、登層鋼柱的門。
 import { NPC_SPOTS, SAMPLE_BOARDS } from './world-plan.js';
 import { FIELD } from '../config/field-spec.js';
+import { LIFT } from '../config/zones.js';
 
 export function createPlaces({ plan, quest }) {
   const spot = (id, x, y, range, prompt, use, extra) => ({ id, x, z: -y, range, prompt, use, ...extra });
@@ -21,7 +22,7 @@ export function createPlaces({ plan, quest }) {
         ...Object.entries(NPC_SPOTS).map(([id, s]) => spot(`npc-${id}`, s.pos[0], s.pos[1], id === 'soji' ? 3.1 : 2.6, `prompt.talk.${id}`, () => talk(id), { y: s.pos[2] })),
         ...samples.map((s) => spot(`sample-${s.id}`, s.x, -s.z, 1.7, 'prompt.sample', () => tap(s), { y: s.y - 0.8 })),
         spot('notice', 9.2, 256.2, 1.9, 'prompt.read', () => emit('ui-read', { key: 'notice.entry' }), { y: 8 }),
-        ...(bossDone ? [spot('column-door', 35.7, 634.4, 3.4, 'prompt.column', () => emit('ui-finish'), { y: 42 })] : []),
+        ...(bossDone ? [spot('column-door', ...LIFT.at(-0.2), 1.9, 'prompt.column', () => emit('ui-finish'), { y: 42 })] : []),
       ];
       const f = { x: -Math.sin(p.yaw), z: -Math.cos(p.yaw) };
       return list.filter((c) => Math.abs(c.y - p.y) < 1.6).map((c) => {

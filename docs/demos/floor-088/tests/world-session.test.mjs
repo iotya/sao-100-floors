@@ -30,7 +30,7 @@ function play(use, method) {
 
 test('所有模組都載入', () => { assert.deepEqual(errors, []); assert.deepEqual(mods.missing, []); });
 test('完整流程走得到雙仁王（留音）', { skip: mods.missing.length > 0 }, async () => {
-  const { s, seen, save, plan } = play(mods, 'sung'); assert.ok(s.bossOn); assert.ok(seen.has('chirp') && seen.has('ui-survey') && seen.has('ui-choice') && seen.has('boss-start'));
+  const { s, seen, save, plan } = play(mods, 'sung'); assert.ok(s.bossOn); assert.equal(save.data.checkpoint, 'cp-last-gate', '走過最後一門要記下坂頂'); assert.ok(seen.has('chirp') && seen.has('ui-survey') && seen.has('ui-choice') && seen.has('boss-start'));
   for (const id of plan.field.wedgeRoute()) assert.notEqual(plan.field.byId(id).state, 'wedged'); await s.quest.settled(); assert.ok(save.data.stats.steps > 0);
 });
 test('打楔之後，十二片板踩下去沒有聲音', { skip: mods.missing.length > 0 }, () => {
@@ -39,6 +39,21 @@ test('打楔之後，十二片板踩下去沒有聲音', { skip: mods.missing.le
   assert.ok(step(near), '一般木板應該會響'); for (const id of ids) { const p = plan.field.byId(id); assert.equal(p.state, 'wedged'); assert.equal(step(p), null, id); }
 });
 test('沒有任何外部模組也走得完全程', () => { const { s, seen } = play(NONE, 'wedged'); assert.equal(s.player.zone, 'inner-stage'); assert.ok(seen.has('ui-missing-boss')); });
+test('Boss 第 2 階段倒下：回到第 2 階段開頭，人在進場口', { skip: mods.missing.length > 0 }, () => {
+  const { s, parts, tick, seen } = game(mods), boss = parts.boss.logic; s.toCheckpoint('cp-last-gate'); s.place(50, -624, -Math.PI / 2, 42); s.joinBoss(); tick(); boss.debug.skipTo(2); for (let i = 0; i < 1200 && (boss.view().sequence || boss.view().phase !== 2); i++) tick();
+  boss.applyPlayerHit({ shape: { kind: 'circle', radius: 60 }, pos: { x: 64, y: 42, z: -624 }, yaw: 0, damage: 5000 }); parts.combat.receive({ damage: 1e9, unavoidable: true }); tick(); assert.ok(s.dead?.boss); for (let i = 0; i < 60 * 3 && s.dead; i++) tick();
+  assert.equal(s.dead, null); assert.deepEqual(seen.get('ui-respawn').map((e) => e.boss), [true]); const v = boss.view(); assert.equal(v.phase, 2); assert.ok(v.guardians.every((g) => g.bars === 2 && g.hpInBar === 32000)); assert.ok(Math.abs(s.player.x - 47) < 1 && Math.abs(s.player.z + 624) < 1);
+});
+test('掉進破洞：扣 12% 血，8 秒後爬回沒破的板上，可以再走', { skip: mods.missing.length > 0 }, () => {
+  const g = game(mods), { s, parts, seen } = g, step = (n) => { for (let i = 0; i < n; i++) for (const e of s.update(1 / 60, { yaw: s.player.yaw, pitch: 0 })) { if (!seen.has(e.type)) seen.set(e.type, []); seen.get(e.type).push(e); } };
+  s.toCheckpoint('cp-last-gate'); s.place(56.8, -616.8, -Math.PI / 2, 42); s.joinBoss(); parts.boss.logic.start(); step(2); parts.arena.breakCircle(s.player.x, s.player.z, 1.6); assert.ok(parts.arena.surfaceAt(s.player.x, s.player.z).broken); const max = parts.combat.view().hpMax; step(2);
+  assert.ok(s.climbing, '掉下去'); assert.equal(seen.get('player-fell')[0].how, 'hole'); assert.equal(max - parts.combat.view().hp, Math.round(max * 0.12)); let n = 0; while (s.climbing && n++ < 60 * 20) step(1); assert.ok(Math.abs(n / 60 - 8) < 0.1, `爬了 ${(n / 60).toFixed(1)} 秒`);
+  assert.ok(seen.has('ui-climbed')); assert.equal(s.dead, null); assert.equal(parts.arena.surfaceAt(s.player.x, s.player.z).broken, false); const x = s.player.x; for (let i = 0; i < 20; i++) g.tick({ moveY: 1 }); assert.ok(Math.hypot(s.player.x - x) > 0.5, '爬回來走得動');
+});
+test('留音的靴墊：選了之後腳步的響度少 15，打楔沒有', { skip: mods.missing.length > 0 }, () => {
+  const loud = (method) => { const { s, seen, go } = game(mods); if (method) s.setFlag(FLAGS.method, method); s.place(14.4, -262, 0, 0); go([[14.4, 285]]); const mine = seen.get('chirp').filter((e) => e.actor === 'player'); assert.ok(mine.length > 1); return Math.max(...mine.map((e) => e.loudness)); }, plain = loud(null);
+  assert.equal(plain - loud('sung'), 15); assert.equal(loud('wedged'), plain);
+});
 test('Boss 戰倒下，回到存檔點並補滿；選單的回存檔點也一樣', { skip: mods.missing.length > 0 }, () => {
   const { s, parts, tick } = game(mods); s.place(50, -624, -Math.PI / 2, 42); s.joinBoss(); tick(); parts.combat.receive({ damage: 999999, kind: 'fall', unblockable: true }); for (let i = 0; i < 60 * 6; i++) tick(); assert.equal(s.dead, null); assert.equal(parts.combat.view().hp, parts.combat.view().hpMax);
   s.respawn(); tick(); assert.equal(s.dead, null);
