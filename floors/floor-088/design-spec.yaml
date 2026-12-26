@@ -611,7 +611,6 @@ world_flags:
 
 # ───────── Demo v0.1（docs/demos/floor-088/）─────────
 demo_v0_1:
-  design_doc: ".nightly/design/f088-demo-design.md（不入 Git）"
   coordinates: "見 map.yaml 的 demo_v0_1；x 東、y 北、z 上"
   fixed_conditions: { weather: "stratosphere_clear", time: "破曉後，太陽在東南東、仰角 10 度", bell_mode: "by_count" }
   player:
