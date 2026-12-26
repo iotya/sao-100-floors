@@ -1,0 +1,45 @@
+{
+  "demo": "docs/demos/floor-093/index.html",
+  "ready_timeout_ms": 60000,
+  "settle_ms": 1500,
+  "sample_ms": 2000,
+  "budgets": {
+    "desktop": {
+      "draw_calls": 150,
+      "triangles": 1200000,
+      "texture_mb": 180
+    }
+  },
+  "devices": {
+    "desktop": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "views": [
+    {
+      "name": "overview",
+      "query": "zone=court&link=0"
+    },
+    {
+      "name": "arena",
+      "query": "zone=court&link=0"
+    },
+    {
+      "name": "tree",
+      "query": "zone=court&link=0"
+    },
+    {
+      "name": "plaza",
+      "query": "zone=castle&link=0"
+    },
+    {
+      "name": "bridge",
+      "query": "zone=avenue&link=0"
+    },
+    {
+      "name": "grove",
+      "query": "zone=mountain&link=0"
+    }
+  ]
+}

@@ -14,6 +14,9 @@ prerequisites:
 world_flags_set:
   - "flag_f046_sluice_schedule_kept"
   - "flag_f046_gates_forced_open"
+flag_rules:
+  flag_f046_sluice_schedule_kept:
+    excludes_flags: ["flag_f046_gates_forced_open"]   # 兩個結局互斥；寫在一邊即雙向生效
 ai_assisted: true
 ai_workflow: "人類層主定前提（親王砸閘、三閘鎖死、舊規只剩霍廣記得）與兩個互斥結局的代價；AI 依 world-flags.yaml、environment.yaml、design-spec.yaml 寫狀態機、轉移條件與回退，並逐條對齊旗標 ID 與水位時段數字；層主已逐字審校（PR #692）"
 human_curator: "@olivervvvv"
@@ -68,7 +71,7 @@ human_curator: "@olivervvvv"
   2. 玩家說服的方式二擇一：
      - **A1 疏渠**：清出工坊下游被淤泥與落石堵住的舊排水渠（渠中有竹鼠群與落石，戰鬥與搬運），證明水進谷後有路可走。
      - **A2 帶話**：把霍廣說的舊規逐條轉述（需已在第二幕聽完全文），並帶工坊的人到閘房親眼看那三條上了四十年油的配重鏈。鐵匠頭會說：「這老頭子守了四十年，就是在等人來講這句話。」
-  3. **試排**：工坊點頭後，下一個放水時刻前 60 分鐘，玩家必須親自把「開閘通知」送到工坊，並帶回工坊「池已清空」的回話給霍廣。霍廣準時開閘，水位降到 0.2 m，汀步露出。玩家要在這一次 120 分鐘的低水位內，走汀步到 vp7 聽雨亭再回到岸上（往返 900 m），同時看著閘房掛鈴的時間 — 這是在教玩家「回程要算時間」。
+  3. **試排**：工坊點頭後，下一個放水時刻前 60 分鐘，玩家必須親自把「開閘通知」送到工坊，並帶回工坊「池已清空」的回話給霍廣。霍廣準時開閘，水位降到 0.2 m，汀步露出。玩家要在這一次 120 分鐘的低水位內，走汀步經 vp7 合徑月洞到 Boss 大門外，再回到岸上（往返 900 m），同時看著閘房掛鈴的時間 — 這是在教玩家「回程要算時間」。
   4. 試排成功 → **結局 A**。
 
 - **分支 B — 砸開閘門**：
@@ -79,7 +82,7 @@ human_curator: "@olivervvvv"
 
 ### 第四幕：餘韻
 
-- **結局 A**：當天傍晚，湯淬谷的鐵匠頭第一次走進點茶茶寮，跟霍廣同桌喝了一盞。霍廣在下一個空檔開始修聽雨亭的石階。閘房每天三次響鈴，成了城裡新的時刻。
+- **結局 A**：當天傍晚，湯淬谷的鐵匠頭第一次走進點茶茶寮，跟霍廣同桌喝了一盞。霍廣在下一個空檔開始修待晴亭的石階。閘房每天三次響鈴，成了城裡新的時刻。
 - **結局 B**：水聲從園子一路滾到湯淬谷。茶寮門口貼出漲價告示，溫晴先道歉再報價。霍廣每天清晨還是去閘房，對著斷鏈坐一個時辰，然後去谷裡幫忙清淤，不收錢，也不跟任何人提閘門。
 
 ## 4. 世界狀態變更、獎勵與跨層伏筆（World Flags & Ripple Effects）
@@ -88,9 +91,9 @@ human_curator: "@olivervvvv"
   - 結局事件 `quest_f046_garden_kept_for_whom_schedule` → `flag_f046_sluice_schedule_kept`
   - 結局事件 `quest_f046_garden_kept_for_whom_force` → `flag_f046_gates_forced_open`
 - **持久化變化**：
-  - A：水位每日 06:00、12:00、18:00 起各 low 120 分鐘，其餘 high；霍廣 1 個遊戲日內修好聽雨亭石階，Boss Phase 2 兩座觀測亭可用；湯淬谷照常營業；閘房掛鈴每日 07:50、13:50、19:50 響。
-  - B：水園永久 low；工坊淹水 3 天、溫泉淬火鋼停產、旅店與茶寮漲價 20%；汀鷺增加；霍廣拒絕協助，Boss Phase 2 只有觀魚亭，但殿前池水淺、碑頂偶爾露出，前排前搖 1.0 秒 → 1.6 秒（見 `boss.md`）。
-- **未抉擇時**：主線可擱置。水位維持 high，竹徑與廊橋仍可抵達無字殿；Boss Phase 2 只有觀魚亭可用，且沒有碑頂提示。
+  - A：水位每日 06:00、12:00、18:00 起各 low 120 分鐘，其餘 high；霍廣 1 個遊戲日內修好待晴亭石階，Boss Phase 2 兩座觀測亭可用；湯淬谷照常營業；閘房掛鈴每日 07:50、13:50、19:50 響。
+  - B：水園永久 low；工坊淹水 3 天、溫泉淬火鋼停產、旅店與茶寮漲價 20%；汀鷺增加；霍廣拒絕協助，Boss Phase 2 只有照影亭，但殿前池水淺、碑頂偶爾露出，前排前搖 1.0 秒 → 1.6 秒（見 `boss.md`）。
+- **未抉擇時**：主線可擱置。水位維持 high，竹徑與廊橋仍可抵達無字殿；Boss Phase 2 只有照影亭可用，且沒有碑頂提示。
 - **合規獎勵**（Act V 經濟帶內，不發裝備）：
   - 結局 A：16,000 Col、溫泉淬火鋼原礦 ×3、工坊鐵匠頭的「淬火池鑰」（道具，無數值；湯淬谷淬火委託費 -10%）。
   - 結局 B：16,000 Col、溫泉淬火鋼原礦 ×1（淹水前搶出的存貨）。少的那兩份礦和那把鑰匙，就是這條路的代價之一。
@@ -107,7 +110,7 @@ quest_state_machine:
     viewpoint_trials_passed: []      # 子集：vp1_north_gate / vp3_wind_pavilion / vp4_bamboo_moon_gate
     persuasion_method: null          # null / drain_channel / relay_old_rule
     notice_delivered_for_slot: null  # null / "06:00" / "12:00" / "18:00"
-    trial_crossing_done: false       # 試排時段內汀步往返 vp7 是否完成
+    trial_crossing_done: false       # 試排時段內汀步往返 Boss 大門外是否完成
     chains_broken: 0                 # 0–3
   states:
     - id: "S0_available"
@@ -121,7 +124,7 @@ quest_state_machine:
     - id: "S4A_workshop_persuasion"
       note: "湯淬谷工坊鐵匠頭拒絕；玩家以 A1 疏渠或 A2 帶話說服"
     - id: "S5A_trial_release"
-      note: "工坊點頭；等待下一個放水時刻，先送通知、帶回回話，再於 120 分鐘 low 內完成汀步往返 vp7"
+      note: "工坊點頭；等待下一個放水時刻，先送通知、帶回回話，再於 120 分鐘 low 內完成汀步往返 Boss 大門外（不進門）"
     - id: "S4B_force_confirm"
       note: "玩家在閘房表示要砸閘；霍廣警告一次並背對；系統二次確認"
     - id: "S5B_chains_breaking"

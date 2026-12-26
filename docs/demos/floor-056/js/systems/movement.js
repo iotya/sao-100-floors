@@ -105,6 +105,13 @@ function movePlayerPhysics(dt){
 }
 
 function updatePlayer(dt,time){
+  if(kernel.bossCinematicActive){ /* Boss 演出中鎖操作（相機由演出接管） */
+    kernel.P.vel.x*=Math.exp(-8*dt);kernel.P.vel.z*=Math.exp(-8*dt);
+    kernel.P.atk=-1;kernel.P.jumpPrep=0;kernel.P.dashT=0;
+    kernel.P.invuln=Math.max(kernel.P.invuln,.5);
+    kernel.movePlayerPhysics(dt);updatePlayerHealth(dt);kernel.updateStamina(dt);
+    return;
+  }
   const inp=kernel.moveInput(),mag=inp.mag,wish=inp.wish;
   const sprint=(kernel.keys.ShiftLeft||kernel.keys.ShiftRight||kernel.touchSprint||Math.hypot(kernel.joy.x,kernel.joy.y)>.92)&&kernel.P.atk<0;
   kernel.P.sprinting=sprint&&mag>.05;
@@ -161,7 +168,7 @@ function updatePlayer(dt,time){
   if(kernel.P.atk>=0){
     const sw=kernel.SWINGS[kernel.P.atkIdx];
     kernel.P.atkT+=dt;
-    const t=kernel.P.atkT/sw.dur;
+    const t=kernel.P.atkT/(sw.dur/(kernel.weaponStats?kernel.weaponStats().speedMul:1));
     if(t>.3&&t<.62&&kernel.P.grounded){
       const f=new kernel.V3(Math.sin(kernel.P.yaw),0,Math.cos(kernel.P.yaw));
       kernel.P.vel.addScaledVector(f,dt*(sw.heavy?17:12));
@@ -171,7 +178,7 @@ function updatePlayer(dt,time){
       kernel.rig.root.updateMatrixWorld(true);
       kernel.trailPts.unshift({age:0,
         base:kernel.rig.sword.localToWorld(new kernel.V3(0,.12,0)),
-        tip:kernel.rig.sword.localToWorld(new kernel.V3(0,1.14,0))});
+        tip:kernel.rig.sword.localToWorld(new kernel.V3(0,kernel.weaponTipY||1.14,0))});
       if(kernel.trailPts.length>kernel.TRAIL_N)kernel.trailPts.pop();
     }
     if(t>=1){

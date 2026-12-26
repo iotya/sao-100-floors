@@ -15,11 +15,14 @@ function loop(){
   const now=performance.now();
   let dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(dt<=0)dt=.016;
+  const realDt=dt; /* 演出模組以真實時間驅動（慢動作不拖慢運鏡） */
   if(kernel.hitstopT>0){kernel.hitstopT-=dt;dt*=.07} /* hitstop 45-90ms 頓幀 */
-  frame(dt);
+  if(kernel.timeScale&&kernel.timeScale!==1)dt*=kernel.timeScale; /* Boss 擊殺慢動作 */
+  frame(dt,realDt);
 }
 
-function frame(dt,skipRender){
+function frame(dt,realDt){
+  const skipRender=realDt===true; if(skipRender)realDt=dt;
   elapsed+=dt;const t=elapsed;
   frameCount++;fpsT+=dt;
   if(fpsT>=1){window.__fps=frameCount;frameCount=0;fpsT=0}
@@ -32,6 +35,7 @@ function frame(dt,skipRender){
     kernel.updateNPCs(t,dt);
     kernel.updateMonsters(t,dt);
     if(kernel.updateBoss)kernel.updateBoss(t,dt);
+    if(kernel.bossCine)kernel.bossCine.update(t,realDt||dt); /* 運鏡覆寫在玩家相機之後 */
     kernel.updateAmbient(t,dt);
     kernel.updateFX(dt);
     // 旅館休息對話自動關閉：dist>4.5m 或滿 4 秒淡出
@@ -88,7 +92,10 @@ function frame(dt,skipRender){
 
 function startGame(){
   if(kernel.started)return;
-  kernel.started=true;kernel.Snd.init();kernel.Snd.warp();
+  kernel.started=true;kernel.pendingStart=false;
+  document.body.classList.add("started"); /* HUD/技能列開始前隱藏，靠此 class 顯示 */
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur(); /* 防 Space 殘留焦點誤觸按鈕 */
+  kernel.Snd.init();kernel.Snd.warp();
   kernel.$("start").classList.add("gone");
   kernel.$("hud").classList.add("on");
   kernel.$("touch").classList.add("playing");
@@ -119,6 +126,13 @@ fpsT = 0;
 window.__fps=0;
 
 kernel.$("btnStart").addEventListener("click",e=>{e.currentTarget.blur();kernel.startGame()}); /* 防 Enter/Space 焦點殘留誤觸 */
+addEventListener("pointerdown",e=>{ /* 開始前任意處點擊開始（無登入遮罩時；連結/輸入框除外） */
+  if(kernel.started)return;
+  if(e.target&&e.target.closest&&e.target.closest("a,input,textarea,select"))return;
+  if(document.querySelector(".sao-ls-overlay.active"))return; /* 登入遮罩由橋接處理 */
+  kernel.startGame();
+});
+if(kernel.pendingStart)kernel.startGame(); /* 登入遮罩在 init 完成前就被跳過 */
 
 addEventListener("resize",()=>{
   kernel.camera.aspect=innerWidth/innerHeight;kernel.camera.updateProjectionMatrix();
@@ -132,6 +146,7 @@ window.__warp=(x,z,yaw,pitch,dist)=>{kernel.player.pos.set(x,0,z);kernel.player.
   kernel.camera.position.set(x+Math.sin(kernel.cam.yaw)*8,kernel.player.y+4,z+Math.cos(kernel.cam.yaw)*8)};
 
 window.__state=()=>({pos:[kernel.player.pos.x,kernel.player.y,kernel.player.pos.z],hp:kernel.player.hp,stage:kernel.quest.stage,
+  started:!!kernel.started,atk:kernel.player.atk,grounded:!!kernel.player.grounded,vy:kernel.player.vy,
   draws:window.__drawCalls,tris:window.__tris,fps:window.__fps,npcs:kernel.npcs.length,monsters:kernel.monsters.length,
   colliders:kernel.colliders.length,night:kernel.nightT,
   inside:kernel.playerInside?kernel.playerInside.id:null,
