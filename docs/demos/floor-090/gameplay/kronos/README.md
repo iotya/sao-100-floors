@@ -7,7 +7,7 @@ human_reviewed: false
 
 # 克羅諾斯巨像戰鬥（純邏輯模組）
 
-給層主 @tommykm：這裡只有戰鬥規則，沒有模型、聲音、UI。它依 [`boss-kronos-mechanics.md`](../../../../../floors/floor-090/proposals/boss-kronos-mechanics.md)（r2）寫成。提案還沒經你同意，數值都放在 `constants.js`，方便改。你的檔案一個字都沒動，也還沒接進場景。
+給層主 @tommykm：這裡只有戰鬥規則，沒有模型、聲音、UI。它依 [`boss-kronos-mechanics.md`](../../../../../floors/floor-090/proposals/boss-kronos-mechanics.md)（r2）寫成。提案的大方向你已在 #782 同意，數值都放在 `constants.js`，方便改。你的檔案一個字都沒動，也還沒接進場景。
 
 模組零相依，不碰 Three、DOM、存檔。你每幀給它時間差、玩家位置和玩家動作，它回傳巨像狀態和這一幀發生的事件。
 
@@ -51,9 +51,10 @@ if (!fight) {
 }
 ```
 
-三件要注意的事：
+四件要注意的事：
 
 - `start({ megaT })` 一定要給 `elapsed`，之後每幀給同一個 `dt`。這樣巨像的整點和 `ceiling-megaclock.js` 的 `floor(elapsed / 12)` 是同一個時鐘，38 Hz 心跳不必另外對時。
+- 你在 #782 建議用 `clockState.phaseProgress` 當時間基準。它是從同一個 `elapsed` 算出來的，所以開戰時給 `elapsed`、之後給同一個 `dt`，兩邊就是同一個相位。做頓幀時，讓 `elapsed` 和傳給 `step` 的 `dt` 一起停，就不會脫拍。可以用 `state.megaT % 12` 對 `clockState.phaseProgress * 12` 檢查。
 - 開戰那一幀不要再呼叫 `step`，否則會快一幀。
 - 重打就丟掉舊的 `fight`，重新 `createKronosFight`。團滅時模組只發一次 `no_targets`，要不要重置由場景決定。
 
@@ -69,7 +70,8 @@ if (!fight) {
 | `gear.slotOpen` | 背部六角插槽護蓋 |
 | `gear.brokenTeeth` | 要隱藏的齒號（0 是零點齒，不會斷） |
 | `telegraph.shapes`、`impactAt` | 地面預告。命中前 0.40 秒鎖定，之前每幀更新 |
-| `swords[].slot`、`state` | 劍環。`slot` 就是 `outskirts-and-boss.js` 建 `cairnSwordsA/B` 時的 `i`（`i % 3 === 0` 的在 B） |
+| `swords[].id`、`state` | 你預告的 `setCalibrationSwordPulled(index, pulled)`：`id` 就是 `0..23` 的索引，`state` 不是 `ring` 就傳 `true` |
+| `swords[].slot` | 劍環。`slot` 就是 `outskirts-and-boss.js` 建 `cairnSwordsA/B` 時的 `i`（`i % 3 === 0` 的在 B） |
 | `tick`、`ratchet` | 每一聲擒縱、棘爪。`tooth` 是齒號，`rate` 是外輪當下轉速 |
 | `strike.hits[]` | `inside` 是站在形狀裡的人，`dmgPct` 是最大 HP 百分比的範圍，`flags` 標明重損盾、可彈反、武器耗損 ×2、擊退、可盾擋 |
 | `seized_*`、`backlash`、`full_swing_release` | 停擺、斷齒失衡、十二響全擺 |
@@ -109,15 +111,16 @@ createKronosFight({ rng, constants: { SEIZE_S: 3.0, MOVES: { half_drop: { tail: 
 node docs/demos/floor-090/gameplay/kronos/timeline.mjs --phase 2 --seconds 48 --jam 5.8
 ```
 
-## 等你決定
+## 目前採用的做法
 
-提案 §7 的八題都還開著。直接影響這個模組的是：
+提案 §7 的八題你已在 #782 同意，細節交給我們定。這個模組現在是這樣：
 
-1. 24 柄刻度劍選這幾格可以嗎？
-2. 「空拍」：卡在絞刃硬直會吃掉下一次半拍落斧。太賺的話，把 `SEIZE_S` 改成 3.0。
-3. 拔劍 1.0 秒、按住 0.8 秒插入。你的 `E` 鍵在 `landmark-inspect.js`（探索）與 `player-controller.js`（飛行上升）已有用途，插劍要用哪個鍵？
-4. P3 上發條的 12 秒，巨像要不要加一招小的？目前沒有。
-5. P3 巨像只在第一次上發條前走回中央，之後站在哪裡就在哪裡上發條。要每次都回中央嗎？
+- 24 柄刻度劍的位置寫在 `SWORD_SLOTS`，拆黃銅鍔環時照這幾格取。
+- 保留「空拍」：卡在絞刃硬直會吃掉下一次半拍落斧。試玩後覺得太賺，就把 `SEIZE_S` 改成 3.0。
+- P3 上發條的 12 秒，巨像不出別的招。
+- P3 巨像只在第一次上發條前走回中央，之後站在哪裡就在哪裡上發條。
+
+只剩一題要你定：插劍用哪個鍵？`E` 在 `landmark-inspect.js`（探索）與 `player-controller.js`（飛行上升）已有用途。
 
 ## 測過與沒測過
 
