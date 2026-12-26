@@ -6,7 +6,7 @@ name_en: "The Twin Guardians of the Hanging Stage"
 hp_bars: 9
 archetype: "群體協同（一對木骨鋼身的守門力士）"
 recommended_raid_size: 48
-recommended_level: "110-112"
+recommended_level: "108-112"
 weaknesses: ["打擊（木骨關節）", "吼後回縮的胸腔", "反擊落空後的背部"]
 last_attack_bonus: "仁王腰繩（Guardian's Waist Rope）"
 ai_assisted: true
