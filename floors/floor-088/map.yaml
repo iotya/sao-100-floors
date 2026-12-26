@@ -211,7 +211,7 @@ zones:
     type: "labyrinth"
     zone_tag: "labyrinth"
     safe_zone: false
-    recommended_level: "110-112"
+    recommended_level: "108-112"
     crag_center: { x: 560.0, y: 440.0 }       # 東北角的岩峰，北面與東面被圓盤外緣切成斷崖
     floor_z_range: [72.0, 150.0]
     gate: { count_estimate: 1000, spacing_m: 1.2, clear_width_m: 3.2, clear_height_m: 3.6, post_diameter_m: 0.36 }
@@ -257,7 +257,7 @@ zones:
     type: "boss_arena"
     zone_tag: "labyrinth"
     safe_zone: false
-    recommended_level: "110-112"
+    recommended_level: "108-112"
     outside_rim_allowed: true
     center: { x: 650.0, y: 512.0 }
     floor_z: 150.0
