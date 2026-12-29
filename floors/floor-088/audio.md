@@ -6,7 +6,7 @@ license: "CC-BY-SA-4.0"
 ai_assisted: true
 ai_role: "依層主在認領 Issue #625 寫下的聲音描述（鶯張木板、梵鐘、千門風鳴）起草編曲規格；BPM、調性、配器與 Prompt 皆為 AI 提案，待層主確認"
 human_curator: "@iotya"
-human_reviewed: false
+human_reviewed: true
 ---
 
 # 🎵 第 88 層音樂與聲景規格（Audio & Music Spec）

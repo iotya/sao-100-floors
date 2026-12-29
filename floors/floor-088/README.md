@@ -11,7 +11,7 @@ biome: "平流層檜木懸空舞台寺、朱紅千門參道與千板萬板梯原
 ai_assisted: true
 ai_role: "依層主在認領 Issue #625 定下的主題、地名與 Boss 概念起草骨架文字；次要地名、怪物、NPC 職務、支線與數值為 AI 提案，待層主逐項確認"
 human_curator: "@iotya"
-human_reviewed: false
+human_reviewed: true
 ---
 
 # 第 88 層：懸臺千門（Floor 88: Thousand-Gate Hanging Stage）

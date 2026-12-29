@@ -12,7 +12,7 @@ last_attack_bonus: "仁王腰繩（Guardian's Waist Rope）"
 ai_assisted: true
 ai_role: "依層主在認領 Issue #625 選定的 Boss 概念起草；兩尊的稱呼、血條分配、場地尺寸、招式名稱與秒數、掉落物皆為 AI 提案，待層主逐項確認"
 human_curator: "@iotya"
-human_reviewed: false
+human_reviewed: true
 ---
 
 # 👹 Boss 檔案：懸臺雙仁王（The Twin Guardians of the Hanging Stage）
