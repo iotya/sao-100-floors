@@ -85,7 +85,7 @@ if (!fight) {
 
 `damage {amount}`、`parry`、`pull_start {swordId}`、`pull_cancel`、`drop_sword`、`pickup {swordId}`、`insert_start`、`insert_cancel`，都要帶 `playerId`。
 
-- 拔劍：站在劍 2.0 m 內 1.0 秒，位移超過 0.5 m 就取消。
+- 拔劍：站在劍 2.0 m 內 1.0 秒，位移超過 0.5 m 就取消。一人一柄：拔劍途中送 `pickup` 會被退回，原因是 `busy`。
 - 插劍：站在巨像背後，離咬合點（背後 1.2 m）2.5 m 內，按住 0.8 秒。放開送 `insert_cancel`。
 - 失敗原因在 `pull_fail.reason`、`insert_fail.reason`，可以直接對應提示文字。
 
@@ -103,7 +103,7 @@ createKronosFight({ rng, constants: { SEIZE_S: 3.0, MOVES: { half_drop: { tail: 
 | 哪幾柄可拔 | `SWORD_SLOTS`（格號） |
 | 各招前搖、傷害、範圍 | `MOVES` |
 
-覆寫會先檢查，衝突時 `createKronosFight` 回傳 `{ ok: false, reason: 'bad_constants' }`。會被擋下的例子：前搖低於 0.95 秒、上發條轉的不是整圈、常數名稱拼錯。
+覆寫會先檢查，衝突時 `createKronosFight` 回傳 `{ ok: false, reason: 'bad_constants' }`。會被擋下的例子：前搖低於 0.95 秒、上發條轉的不是整圈、常數名稱拼錯、追拍倍率 `RESYNC_MULT` 不大於 1、時間長度或血量是 0。
 
 看時間軸：
 

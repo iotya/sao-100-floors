@@ -25,7 +25,8 @@ function validOptions(o) {
     && ['periodS', 'halfLifeS', 'strikeAmp', 'quietHoldS'].every(k => num(o[k], EPS))
     && ['pulseDelayS', 'tolS', 'wearPerMiss', 'hintAfter'].every(k => num(o[k], 0))
     && Array.isArray(o.pillars) && o.pillars.length > 0 && o.pillars.every(hz => num(hz, EPS))
-    && Array.isArray(o.partials) && o.partials.length > 0 && o.partials.every(p => p && o.pillars.includes(p.hz) && num(p.amp, o.strikeAmp));
+    && Array.isArray(o.partials) && o.partials.length > 0 && o.partials.every(p => p && o.pillars.includes(p.hz) && num(p.amp, o.strikeAmp))
+    && new Set(o.partials.map(p => p.hz)).size === o.partials.length;   // 同頻率出現兩次，第二個永遠抵不掉
 }
 
 export function createTuningRoom(options = {}) {
@@ -35,7 +36,7 @@ export function createTuningRoom(options = {}) {
 
   /** 該柱對的時刻：餘音衰減到與一下敲擊等強。不在餘音裡的柱回傳 null。 */
   const tauStar = hz => { const p = O.partials.find(q => q.hz === hz); return p ? O.halfLifeS * Math.log2(p.amp / O.strikeAmp) : null; };
-  const cycleAt = t => Math.floor((t - O.pulseDelayS) / O.periodS + EPS);
+  const cycleAt = t => Math.floor((t - O.pulseDelayS + EPS) / O.periodS);
   const pulseAt = cycle => cycle * O.periodS + O.pulseDelayS;
   const tauAt = t => Math.max(0, t - pulseAt(cycleAt(t)));
   const decay = (amp, from, to) => amp * 2 ** (-(to - from) / O.halfLifeS);
@@ -49,18 +50,20 @@ export function createTuningRoom(options = {}) {
   }
   openCycle(0);
 
-  /** 推進到 t：依先後處理「安靜滿 4 秒」與「下一聲心跳」。 */
+  /** 推進到 t：依先後處理「安靜滿 4 秒」與「下一聲心跳」。一次跨過好幾個週期時直接到最新的那一個，只發它的 pulse。 */
   function advance(t) {
     if (s.lastT === null) {                                          // 第一次呼叫：從目前這個週期接著玩，剛好在起點才發 pulse
       openCycle(cycleAt(t));
       if (Math.abs(t - pulseAt(s.cycleIndex)) < EPS) emit('pulse', pulseAt(s.cycleIndex));
     }
     s.lastT = t;
-    while (s.status === 'playing') {
-      const next = pulseAt(s.cycleIndex + 1), quiet = s.quietSince === null ? Infinity : s.quietSince + O.quietHoldS;
-      if (Math.min(next, quiet) > t + EPS) return;
-      if (quiet < next) { s.status = 'solved'; emit('solved', quiet); } else { openCycle(s.cycleIndex + 1); emit('pulse', next); }
+    if (s.status !== 'playing') return;
+    if (s.quietSince !== null) {
+      const quiet = s.quietSince + O.quietHoldS;
+      if (quiet < pulseAt(s.cycleIndex + 1) && quiet <= t + EPS) { s.status = 'solved'; emit('solved', quiet); return; }
     }
+    const latest = cycleAt(t);
+    if (latest > s.cycleIndex) { openCycle(latest); emit('pulse', pulseAt(latest)); }
   }
   function spoil(at, reason) {
     s.quietSince = null;
@@ -81,7 +84,9 @@ export function createTuningRoom(options = {}) {
       return out;
     },
     /** 敲一下。tool：'weapon' 失手耗損武器；'km_hammer' 不耗損。 */
-    strike(hz, megaT, { tool = 'weapon' } = {}) {
+    strike(hz, megaT, opts = {}) {
+      if (!opts || typeof opts !== 'object' || Array.isArray(opts)) return fail('bad_tool');
+      const { tool = 'weapon' } = opts;
       if (!Number.isFinite(megaT)) return fail('bad_time');
       if (s.lastT !== null && megaT < s.lastT) return fail('time_reversed');
       if (!O.pillars.includes(hz)) return fail('bad_pillar');

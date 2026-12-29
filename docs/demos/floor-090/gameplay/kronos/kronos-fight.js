@@ -11,6 +11,12 @@ const VERSION = 1;
 const EPS = 1e-9;                               // 同一刻的容許誤差（秒）
 const RAD = Math.PI / 180;
 const INVULNERABLE = new Set(['INTRO', 'DEATH', 'DEAD']);
+// 內部狀態裡可以是 null 的欄位，以及有值時的型別；其餘欄位一律不可為 null。
+const NULLABLE = {
+  move: 'object', hush: 'object', script: 'object', p3: 'object', insert: 'object',
+  hourNext: 'number', armedHour: 'number', cycle: 'number', pick: 'number', jamCycle: 'number', lastId: 'string',
+};
+const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const fail = reason => ({ ok: false, reason });
 const clone = o => JSON.parse(JSON.stringify(o));
 const validPlayers = list => Array.isArray(list) && list.every(p => p && (typeof p.id === 'string' || Number.isFinite(p.id)) && Number.isFinite(p.x) && Number.isFinite(p.z))
@@ -304,6 +310,7 @@ export function createKronosFight({ rng, hpScale = 1, constants = {} } = {}) {
       case 'pickup':
         if (!p.alive) return 'dead';
         if (carriedBy(s, p.id)) return 'hands_full';
+        if (s.pulls.some(q => q.playerId === p.id)) return 'busy';      // 拔劍途中不能再撿，一人一柄
         if (sword.state !== 'dropped') return 'not_dropped';
         if (dist(p, sword) > C.PICKUP_RANGE + EPS) return 'out_of_range';
         Object.assign(sword, { state: 'carried', by: p.id, x: p.x, z: p.z }); return null;
@@ -463,7 +470,10 @@ export function createKronosFight({ rng, hpScale = 1, constants = {} } = {}) {
       if (data.v !== VERSION) return fail('bad_version');
       if (data.overrides !== overrides || data.hpMax !== hpMax) return fail('constants_mismatch');
       const same = (a, b) => typeof a === typeof b && Array.isArray(a) === Array.isArray(b);
-      if (!Object.keys(s).every(k => k in data && (s[k] === null || data[k] === null || same(s[k], data[k]))) || !validPlayers(data.players) || data.swords.length !== s.swords.length) return fail('bad_snapshot');
+      const fits = k => (data[k] === null ? k in NULLABLE
+        : k in NULLABLE ? typeof data[k] === NULLABLE[k] && !Array.isArray(data[k]) : same(s[k], data[k]));
+      if (!Object.keys(s).every(k => k in data && fits(k)) || !validPlayers(data.players) || data.swords.length !== s.swords.length
+        || ![...data.swords, ...data.pulls, data.gear.seg].every(plain)) return fail('bad_snapshot');
       const copy = clone(data);
       for (const k of Object.keys(s)) s[k] = copy[k];
       return { ok: true };

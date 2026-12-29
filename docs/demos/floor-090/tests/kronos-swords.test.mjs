@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDriver } from '../gameplay/kronos/timeline.mjs';
+import { DEFAULTS as C } from '../gameplay/kronos/constants.js';
 
 const HP = 21_500_000;
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} !~ ${b}`);
@@ -186,7 +187,10 @@ test('W7／W8：24 次反噬用光劍、斷到只剩零點齒，之後上發條�
   d.run(wind + 48);
   assert.equal(of(d, 'full_swing_release').filter(e => e.at > from).length, 2);
   // 缺齒不發聲：只剩零點齒會響
-  assert.ok(of(d, 'tick').filter(e => e.at > from).every(e => e.tooth === 0));
+  for (const type of ['tick', 'ratchet']) {
+    const heard = of(d, type).filter(e => e.at > from);
+    assert.ok(heard.length > 0 && heard.every(e => e.tooth === 0), `${type} ${heard.map(e => e.tooth)}`);
+  }
 });
 
 test('W8：連續 8 次反噬後缺 23 齒；缺齒不發 tick', () => {
@@ -248,11 +252,31 @@ test('W10：拔劍中位移 0.6 m 取消、0.4 m 不取消；1.0 秒完成；一
   assert.equal(last(cancel, 'pull_fail').reason, 'cancelled');
 });
 
-test('§2.10 核算：獨行者衝刺 10.2 m/s，12 秒內最多插 2 柄', () => {
-  const speed = 10.2, legs = 34 - 2.0 - (1.2 + 2.5);            // 拔劍 2.0 m 內、插劍離中心 3.7 m 內
-  const leg = legs / speed;                                      // 單趟
-  assert.ok(leg < 3.1 + 1e-9);
-  const second = 0.8 + leg + 1.0 + leg + 0.8;                    // 手上先帶一柄
-  const third = second + leg + 1.0 + leg + 0.8;
-  assert.ok(second <= 12 && third > 12, `${second} ${third}`);
+test('一人一柄：拔劍途中撿劍被退回 busy，拔完只有一柄', () => {
+  for (const wait of [0, 0.5, 1.0]) {                             // 同一步、途中、恰好拔完那一刻
+    const d = createDriver();
+    d.giveSword('mule', 0);
+    const s = d.state.swords[4], t0 = d.state.megaT;
+    d.set('mule', { x: s.x, z: s.z }); d.step(0); d.act({ type: 'drop_sword', playerId: 'mule' });
+    assert.equal(sword(d, 0).state, 'dropped');
+    d.set('tank', { x: s.x, z: s.z });
+    const act = [{ type: 'pull_start', playerId: 'tank', swordId: 4, at: t0 }, { type: 'pickup', playerId: 'tank', swordId: 0, at: t0 + wait }];
+    const r = d.step(1.2, act);
+    assert.deepEqual(r.rejected.map(x => x.reason), ['busy'], `wait ${wait}`);
+    assert.deepEqual(d.state.swords.filter(w => w.by === 'tank').map(w => w.id), [4]);
+    assert.equal(sword(d, 0).state, 'dropped');
+    d.act({ type: 'drop_sword', playerId: 'tank' });
+    assert.deepEqual(d.act({ type: 'pickup', playerId: 'tank', swordId: 0 }).rejected, [], '放下之後就能撿');
+    assert.equal(sword(d, 0).by, 'tank');
+  }
+});
+
+test('§2.10 核算：獨行者衝刺 10.2 m/s，12 秒內最多插 2 柄（巨像在中央的第一次上發條）', () => {
+  const speed = 10.2;                                            // 場景端 player-controller.js 的衝刺速度
+  const ring = C.SWORD_RING_RADIUS - C.SWORD_RING_STAGGER;       // 最靠內的一圈，對玩家最有利
+  near(Math.min(...createDriver().state.swords.map(s => Math.hypot(s.x, s.z))), ring);
+  const leg = (ring - C.PULL_RANGE - (C.MESH_BACK_OFFSET + C.INSERT_RANGE)) / speed;   // 單趟
+  const second = C.INSERT_S + leg + C.PULL_S + leg + C.INSERT_S; // 手上先帶一柄
+  const third = second + leg + C.PULL_S + leg + C.INSERT_S;
+  assert.ok(second <= C.WIND_S && third > C.WIND_S, `${second} ${third}`);
 });

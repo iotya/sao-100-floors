@@ -160,18 +160,47 @@ test('邊界：錯誤輸入回傳原因、不丟錯，時間不前進', () => {
   assert.equal(createKronosFight({ rng: () => 0, hpScale: 0 }).reason, 'bad_hp_scale');
   assert.equal(createKronosFight({ rng: () => 0, constants: { NOPE: 1 } }).reason, 'bad_constants');
   assert.equal(createKronosFight({ rng: () => 0, constants: { MOVES: { half_drop: { windup: 0.5 } } } }).reason, 'bad_constants');   // 前搖紅線 0.95
+  // 會變成除以零、無窮迴圈或弄斷零點齒的覆寫，建立時就要擋下
+  for (const constants of [
+    { RESYNC_MULT: 1 }, { RESYNC_MULT: 0.5 }, { WIND_S: 0 }, { WIND_ACCEL: 0 }, { RELEASE_S: 0 }, { RETURN_M_S: 0 }, { HP_MAX: 0 }, { HP_BARS: 0 },
+    { SWORD_RING_SLOTS: 0 }, { WIND_HUSH_S: 13 }, { SEIZE_S: -1 }, { BREAK_ORDER: [0] }, { BREAK_ORDER: [1.5] }, { BREAK_ORDER: [24] },
+    { MOVES: null }, { MOVES: { half_drop: null } }, { GAP_S: null }, { BREAK_ORDER: null },
+  ]) assert.deepEqual(createKronosFight({ rng: () => 0, constants }), { ok: false, reason: 'bad_constants' }, JSON.stringify(constants));
+  assert.equal(createKronosFight({ rng: () => 0, constants: { RESYNC_MULT: 3, SEIZE_S: 3.0, MOVES: { half_drop: { tail: 1.2 } } } }).ok, undefined, '合法的覆寫照常建立');
   const f = createKronosFight({ rng: () => 0 });
   assert.equal(f.step(0.05, {}).reason, 'not_started');
   assert.equal(f.start({ megaT: NaN, players: [] }).reason, 'bad_time');
   assert.equal(f.start({ megaT: 0, players: [{ id: 'a', x: 'no' }] }).reason, 'bad_players');
   assert.equal(f.start({ megaT: 0, players: [{ id: 'a', x: 0, z: 5, alive: true, threat: 1 }] }).ok, true);
   assert.equal(f.start({ megaT: 0, players: [] }).reason, 'already_started');
-  assert.equal(f.step(-1).reason, 'bad_dt');
+  for (const dt of [-1, NaN, Infinity]) assert.equal(f.step(dt).reason, 'bad_dt');
   assert.equal(f.step(0.05, { players: 'x' }).reason, 'bad_players');
   assert.equal(f.snapshot().t, 0);
   const r = f.step(0.05, { actions: [{ type: 'fly', playerId: 'a' }, { type: 'damage', playerId: 'a', amount: -3 }, { type: 'pickup', playerId: 'ghost', swordId: 0 }] });
   assert.equal(r.ok, true);
   assert.deepEqual(r.rejected.map(x => x.reason), ['bad_action', 'bad_amount', 'unknown_player']);
+  for (const amount of [NaN, Infinity]) assert.deepEqual(f.step(0, { actions: [{ type: 'damage', playerId: 'a', amount }] }).rejected.map(x => x.reason), ['bad_amount']);
+  // 沒有玩家也能開戰，只是巨像不出招
+  const empty = createDriver({ party: 0 }); empty.run(40);
+  assert.equal(empty.events.filter(e => ['telegraph_start', 'strike'].includes(e.type)).length, 0);
+  assert.equal(empty.events.filter(e => e.type === 'no_targets').length, 1);
+});
+
+test('restore：欄位缺漏、不可為 null 或型別不符回 bad_snapshot，不丟錯也不動到現況', () => {
+  const d = createDriver(); d.run(20);
+  const good = d.fight.snapshot(), before = JSON.stringify(good);
+  const nullable = ['move', 'hush', 'hourNext', 'armedHour', 'script', 'lastId', 'cycle', 'pick', 'jamCycle', 'p3', 'insert'];
+  const bad = Object.keys(good).filter(k => !nullable.includes(k) && !['v', 'overrides', 'hpMax'].includes(k)).map(k => ({ ...good, [k]: null }));
+  assert.equal(bad.length, 18);
+  for (const k of nullable) bad.push({ ...good, [k]: [] });
+  const { boss, ...missing } = good;
+  bad.push(missing, { ...good, swords: good.swords.slice(1) }, { ...good, swords: good.swords.map(() => null) }, { ...good, pulls: [null] }, { ...good, gear: {} }, { ...good, move: 5 });
+  for (const data of bad) {
+    assert.deepEqual(d.fight.restore(data), { ok: false, reason: 'bad_snapshot' });
+    assert.equal(JSON.stringify(d.fight.snapshot()), before);
+  }
+  assert.deepEqual(d.fight.restore(good), { ok: true });
+  assert.deepEqual(createDriver().fight.restore(good), { ok: true }, '另一場也能還原');
 });
 
 // ---------------------------------------------------------------------------

@@ -2,7 +2,8 @@
 // 形狀：規格 §2.12 G1–G3。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pointInShape } from '../gameplay/kronos/shapes.js';
+import { placeShape, pointInShape, turnToward } from '../gameplay/kronos/shapes.js';
+import { DEFAULTS } from '../gameplay/kronos/constants.js';
 import { createDriver } from '../gameplay/kronos/timeline.mjs';
 
 const HP = 21_500_000;
@@ -61,6 +62,24 @@ test('G2：巨像不出半徑 30 m；碾撞位移 ≤ 10 m、背對目標、0.8 
   assert.ok(Math.abs(hits[1].at - hits[0].at - 0.8) < 1e-6);
   assert.deepEqual(hits.map(h => h.hits[0].inside), [['tank'], []], '同一人只算一次');
   assert.equal(hits[0].hits[0].flags.weaponWearX2, true);
+  // 同一場重跑，停在第一段命中、第二段命中、收招途中各看一次
+  const f = createDriver({ rng: () => 0.99 }), tank = f.players[0];
+  const at = t => { f.run(t); return { ...f.state.boss }; };
+  const from = at(hits[0].at), to = at(hits[1].at), rest = at(hits[1].at + 0.5);
+  const gone = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  assert.ok(from.fx * (tank.x - from.x) + from.fz * (tank.z - from.z) < 0, '背對目標');
+  assert.ok(Math.abs(gone(from, to) - 10) < 1e-6, `0.8 秒走完 10 m：${gone(from, to)}`);
+  assert.ok(gone(to, rest) < 1e-6, '收招時不再移動');
+  // 背向場邊時，走道裁到半徑 30 m
+  const move = DEFAULTS.MOVES.gear_back_grind, lane = yaw => { const c = placeShape(move.zones[0].shape, { x: 0, z: 25, yaw }, move, DEFAULTS); return Math.hypot(c.x1 - c.x0, c.z1 - c.z0); };
+  assert.ok(Math.abs(lane(Math.PI) - 5) < 1e-9 && Math.abs(lane(0) - 10) < 1e-9);
+});
+
+test('轉向跨過 ±180 度時走近的那一邊', () => {
+  const step = rad(5), deg = v => ((v / Math.PI * 180) % 360 + 360) % 360;
+  assert.ok(Math.abs(deg(turnToward(rad(170), rad(-170), step)) - 175) < 1e-9);
+  assert.ok(Math.abs(deg(turnToward(rad(-170), rad(170), step)) - 185) < 1e-9);
+  assert.equal(turnToward(rad(178), rad(-179), step), rad(-179));
 });
 
 test('G3：咬合點判定（距離從咬合點量起）', () => {

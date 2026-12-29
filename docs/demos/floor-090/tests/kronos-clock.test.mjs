@@ -134,7 +134,7 @@ test('C6：停擺後落後 120 度，追拍 4.0 秒，擒縱聲每 0.25 秒', ()
   near(of(d, 'resync_end')[0].at, 38.9);
   assert.equal(d.state.gear.inSync, true);
   const ticks = of(d, 'tick').map(e => e.at).filter(t => t > 34.9 && t < 38.9 + 1e-6);
-  assert.ok(ticks.length >= 15);
+  assert.equal(ticks.length, 16);                 // 4.0 秒 ÷ 0.25 秒
   for (let i = 1; i < ticks.length; i++) near(ticks[i] - ticks[i - 1], 0.25);
 });
 

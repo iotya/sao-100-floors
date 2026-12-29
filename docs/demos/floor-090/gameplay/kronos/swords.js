@@ -39,6 +39,8 @@ export function createSwordOps(s, C, emit) {
     for (const pull of s.pulls.filter(p => p.end <= now + eps)) {
       if (!s.pulls.includes(pull)) continue;                       // 同一刻被別人先拔走
       const sword = s.swords[pull.swordId], p = player(pull.playerId);
+      const block = !p?.alive ? 'dead' : carriedBy(s, p.id) ? 'hands_full' : null;   // 完成前再查一次，守住一人一柄
+      if (block) { failPull(pull, block, pull.end); continue; }
       s.pulls = s.pulls.filter(q => q !== pull);
       Object.assign(sword, { state: 'carried', by: p.id, x: p.x, z: p.z });
       emit('pull_ok', pull.end, { playerId: p.id, swordId: sword.id });

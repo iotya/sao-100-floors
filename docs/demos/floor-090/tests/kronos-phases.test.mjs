@@ -42,12 +42,17 @@ test('P2：phase_change 2 在 P1 整點 + 3.5 秒；一次掉過兩個門檻也�
 
 test('P2 → P3：打完手上這招才走回中央；windStart 落在 P3 整點，之後每 24 秒', () => {
   const d = createDriver(); hit(d, 13, 0.41); hit(d, 31.5, 0.3);   // 絞刃 31.0–36.2
+  d.set('tank', { x: 10, z: 8 });                                 // 讓巨像在兩個軸上都離開中央
+  d.run(36.2);
+  const { x, z } = d.state.boss;
+  assert.ok(Math.abs(x) > 1 && Math.abs(z) > 1, `進轉場時離開中央 ${x},${z}`);
   d.run(36.3);
   near(of(d, 'transition_start').at(-1).at, 36.2);
   assert.equal(of(d, 'gear_halt').length, 2);
   d.run(120);
   assert.deepEqual(of(d, 'wind_start').map(e => Math.round(e.at * 1e6) / 1e6), [42, 66, 90, 114]);
-  assert.ok(Math.hypot(d.events.find(e => e.type === 'strike' && e.move === 'full_swing').hits[0].shape.x) < 1e-9, '第一次全擺在場地中央');
+  const { shape } = d.events.find(e => e.type === 'strike' && e.move === 'full_swing').hits[0];
+  assert.ok(Math.hypot(shape.x, shape.z) < 1e-9, `第一次全擺在場地中央 ${shape.x},${shape.z}`);
 });
 
 test('P3：停擺與反噬 ×1.3；INTRO、DEAD 不受傷', () => {

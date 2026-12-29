@@ -170,6 +170,41 @@ test('T12：錯誤輸入不丟錯', () => {
   assert.deepEqual(room.state.struck, []);
   assert.equal(createTuningRoom({ tolS: 'x' }).reason, 'bad_options');
   assert.equal(createTuningRoom({ nope: 1 }).reason, 'bad_options');
+  assert.deepEqual(createTuningRoom({ partials: [{ hz: 38, amp: 8 }, { hz: 38, amp: 4 }] }), { ok: false, reason: 'bad_options' });   // 重複頻率無解
+  for (const opts of [null, 'weapon', 5, []]) assert.deepEqual(room.strike(38, 6.08, opts), { ok: false, reason: 'bad_tool' });
+  assert.deepEqual(room.state.struck, []);
+});
+
+test('離開夾層再回來：只發最新一聲 pulse；安靜期內大跳躍仍算解開；極大的時刻不卡住', () => {
+  const room = createTuningRoom(); room.update(T(0)); room.strike(38, T(6)); room.strike(19, T(7));
+  const back = room.update(T(3, 1000));
+  assert.deepEqual(back.map(e => [e.type, e.cycleIndex]), [['cycle_spoiled', 0], ['pulse', 1000]]); near(back[1].at, T(0, 1000), 1e-6);
+  assert.deepEqual([room.state.cycleIndex, room.state.spoiled, room.state.partials.some(p => p.cancelled), room.state.struck.length], [1000, false, false, 0]);
+  const quiet = createTuningRoom(); quiet.update(T(0)); for (const [hz, t] of SOLUTION) quiet.strike(hz, T(t));
+  assert.deepEqual(types(quiet.update(T(0, 500))), ['quiet_start', 'solved']);
+  const far = createTuningRoom(); far.update(1); assert.deepEqual(types(far.update(1e16)), ['pulse']);
+  assert.deepEqual(types(createTuningRoom().update(1e17)).filter(t => t !== 'pulse'), []);
+});
+
+test('從週期中段進夾層：不補發 pulse，照剩下的時間接著玩', () => {
+  const mid = createTuningRoom();
+  assert.deepEqual(mid.update(3.08), []); near(mid.state.tau, 3.0);
+  assert.equal(mid.strike(76, T(4)).counted, true);
+  const before = createTuningRoom();                              // 0.05 還在上一個週期，0.08 才是第一聲
+  assert.deepEqual(before.update(0.05), []); assert.equal(before.state.cycleIndex, -1);
+  assert.deepEqual(types(before.update(0.08)), ['pulse']);
+});
+
+test('broke_silence 作廢後，下一個週期從頭開始、照正解能解開', () => {
+  const room = createTuningRoom(), { events } = play(room, [...SOLUTION, [114, 9.99]]);
+  assert.equal(events.find(e => e.type === 'cycle_spoiled').reason, 'broke_silence');
+  room.update(T(0, 1));
+  assert.deepEqual(room.state.partials.map(p => p.cancelled), [false, false, false]);
+  play(room, SOLUTION, 1);
+  assert.equal(room.result().status, 'solved');
+  const late = createTuningRoom(); play(late, SOLUTION.slice(0, 3)); assert.equal(late.strike(114, T(11.995)).reason, 'finished');
+  const edge = createTuningRoom(); edge.update(T(0)); for (const [hz, t] of SOLUTION) edge.strike(hz, T(t));
+  assert.equal(edge.strike(114, T(10.0)).reason, 'finished', '恰好滿 4 秒就解開');
 });
 
 test('回饋：早晚、落霜、foreign、repeat；殘餘強度照半衰期衰減', () => {

@@ -133,7 +133,8 @@ function merge(base, over) {
   for (const [k, v] of Object.entries(over)) {
     if (!(k in base) || typeof v !== typeof base[k] || Array.isArray(v) !== Array.isArray(base[k])) return null;
     if (typeof v === 'number' && !Number.isFinite(v)) return null;
-    out[k] = plain(base[k]) ? merge(base[k], v ?? {}) : v;
+    if (plain(base[k]) && !plain(v)) return null;                  // null 不當成「沒有覆寫」
+    out[k] = plain(base[k]) ? merge(base[k], v) : v;
     if (out[k] === null) return null;
   }
   return out;
@@ -144,10 +145,15 @@ export function resolveConstants(over = {}) {
   const C = merge(DEFAULTS, over);
   if (!C) return null;
   const turn = (v, n) => Math.abs(v / n - Math.round(v / n)) < 1e-9;
+  const positive = ['PERIOD_S', 'TOOTH_S', 'OUTER_TEETH', 'OUTER_DEG_S', 'HP_MAX', 'HP_BARS', 'WIND_S', 'WIND_ACCEL', 'RELEASE_S', 'RETURN_M_S', 'SWORD_RING_SLOTS'];
+  if (!positive.every(k => C[k] > 0)) return null;                                             // 除數與推進時間的量
   const ok = C.OUTER_DEG_S * C.PERIOD_S === 360 && C.TOOTH_S * C.OUTER_TEETH === C.PERIOD_S     // 一圈一週期
     && turn(C.WIND_DEG_S * C.WIND_S + C.WIND_ACCEL * C.WIND_S ** 2 / 2, 360)                   // 上發條、放開都是整圈
     && turn(C.RELEASE_DEG_S * C.RELEASE_S / 2, 360)
     && turn(C.WIND_S, C.PERIOD_S) && turn(C.WIND_PERIOD_S, C.PERIOD_S)
+    && C.RESYNC_MULT > 1 && C.WIND_PERIOD_S > C.WIND_S                                         // 1 倍速永遠追不上格線
+    && C.SEIZE_S >= 0 && C.BACKLASH_S >= 0 && C.WIND_HUSH_S >= 0 && C.WIND_HUSH_S <= C.WIND_S
+    && C.BREAK_ORDER.every(t => Number.isInteger(t) && t >= 1 && t < C.OUTER_TEETH)            // 零點齒不會斷
     && C.BACKLASH_S <= C.WIND_PERIOD_S - C.WIND_S                                              // 反噬不會壓到下一次上發條
     && C.T2_TOTAL_S === C.PERIOD_S / 2 && C.T2_RUN_S * 2 + C.T2_HALT_S === C.T2_TOTAL_S        // 走幾齒退幾齒
     && Object.entries(C.MOVES).every(([id, m]) => id === 'full_swing' || m.windup >= C.MIN_WINDUP_S)
