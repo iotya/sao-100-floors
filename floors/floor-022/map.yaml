@@ -17,7 +17,7 @@ name_en: "Floor 22: Coral Village & Needleleaf Forest Lake"
 floor_keeper: "@skmcarmen"
 human_curator: "@iotya"
 ai_assisted: true
-ai_role: "AI 依層主的 README 文字拓撲、boss.md、environment.yaml 與 @bruceko 的支線，起草全部座標提案；座標以幾何腳本檢查過（陸上地點不落在湖內、路線不穿湖），未經層主與真人審閱"
+ai_role: "AI 依層主的 README 文字拓撲、boss.md、environment.yaml 與 @bruceko 的支線，起草全部座標提案；座標以幾何腳本檢查過（陸上地點不落在湖內、陸上路線不穿湖；湖畔棧道架在淺水上，不在此限），未經層主與真人審閱"
 human_reviewed: false
 
 coordinate_system:
@@ -225,11 +225,13 @@ routes:
     from: "coral_village"
     to: "forest_home_k4"
     surface: "湖畔木棧道（environment.yaml:52，摩擦 0.70）"
-    length_m: 440
+    structure: "over_shallow_water"
+    length_m: 454
     width_m: 2.2
-    waypoints: [[-890, -427], [-800, -470], [-690, -520], [-580, -575], [-490, -612]]
+    waypoints: [[-890, -427], [-862, -432], [-822, -443], [-784, -454], [-756, -465], [-676, -499], [-596, -534], [-516, -563], [-490, -612]]
     source: ["README.md:31"]
-    proposed: ["length_m", "width_m", "waypoints"]
+    proposed: ["structure", "length_m", "width_m", "waypoints"]
+    note: "淺水上的高架棧道，離岸約 5–8 m，兩端上岸；檢查「路線不穿湖」時不算這一條。前五點就是 demo_v0_1 的棧道換算成樓層座標，(-756, -465) 是 v0.1 的範圍邊界；最後一段轉上岸，接到森林之家 K4。"
   - id: "forest_trail"
     name_zh: "林間小徑"
     from: "forest_home_k4"
@@ -257,7 +259,7 @@ unplaced:
   - { name_zh: "簡易工坊", source: "README.md:24", reason: "在森林之家 K4 範圍內，未細分" }
   - { name_zh: "起伏丘陵與清澈溪流", source: "README.md:26", reason: "野外地形，沒有個別位置的描述" }
   - { name_zh: "K4 區域的隱藏木屋", source: "boss.md:75", reason: "LA 獎勵開啟，位置由層主決定" }
-  - { name_zh: "老芬恩的木屋、雲帆商隊的湖畔貨棧、灣內小島上的木屋", source: "quests/quest-return-registry.md:37, 68, 87", reason: "@bruceko 的支線場景，未提案" }
+  - { name_zh: "老芬恩的木屋、雲帆商隊的湖畔貨棧、灣內小島上的木屋", source: "quests/quest-return-registry.md:68, 37, 89", reason: "@bruceko 的支線場景，未提案" }
   - { name_zh: "怪物分布", source: "README.md 沒有第 4 節", reason: "層主尚未寫野外生態；唯一有等級的是 @bruceko 的湖岸灰狼" }
 
 # ── Demo v0.1 可玩區塊 ──────────────────────────────────
@@ -291,7 +293,7 @@ demo_v0_1:
     - { id: "boardwalk_landing", label: "棧道下到岸上的木階", x: 108, y: -12, note: "接林間小徑的起點 (110, -22)" }
     - { id: "return_registry_hut", name_zh: "湖畔歸途登記所（登記小屋）", owner: "@bruceko", x: 38, y: -8, z: 0.9, footprint_m: [4.5, 5.5], door_bearing_deg: 0, note: "只有建築外觀。不放人物、不演支線、不點燈、不掛公開登記板" }
     - { id: "stream", label: "小溪", centerline: [[66, -130], [74, -104], [88, -80], [98, -54], [102, -32], [100, -15]], width_m: [1.6, 2.4], bed_below_ground_m: 0.9, source: "README.md:26（清澈溪流）", note: "把一條溪放在村子旁邊是提案" }
-    - { id: "forest_trail", name_zh: "林間小徑", waypoints: [[110, -22], [116, -44], [112, -68], [98, -84], [84, -87], [72, -90], [42, -102], [6, -110], [-32, -104], [-62, -88], [-84, -66], [-88, -50]], z: [0.4, 1.5, 3.9, 5.5, 6.0, 6.4, 7.9, 10.2, 12.1, 9.1, 6.6, 5.1], length_m: 284, width_m: 1.2, max_slope_percent: 10, note: "從棧道東段上岸，沿溪往上，過一座原木小橋，經林間空地回到廣場南側。這一段是村後的小徑，不是 README.md:31 那條 K4 到南岸湖畔的林間小徑" }
+    - { id: "village_forest_loop", label: "村後林間小徑", waypoints: [[110, -22], [116, -44], [112, -68], [98, -84], [84, -87], [72, -90], [42, -102], [6, -110], [-32, -104], [-62, -88], [-84, -66], [-88, -50]], z: [0.4, 1.5, 3.9, 5.5, 6.0, 6.4, 7.9, 10.2, 12.1, 9.1, 6.6, 5.1], length_m: 284, width_m: 1.2, max_slope_percent: 10, note: "從棧道東段上岸，沿溪往上，過一座原木小橋，經林間空地回到廣場南側。這一段是村後的小徑，不是 README.md:31 那條 K4 到南岸湖畔的林間小徑" }
     - { id: "log_bridge", label: "原木小橋", x: 84, y: -87, deck_z: 6.3, length_m: 7, width_m: 1.2 }
     - { id: "forest_clearing", label: "林間空地（伐木後留下的開口）", x: -32, y: -104, z: 12.1, radius_m: 9, note: "區塊內最高的可到達點，朝北北東看得到屋頂與湖" }
   cabins:
