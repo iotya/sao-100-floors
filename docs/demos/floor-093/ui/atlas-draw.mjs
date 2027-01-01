@@ -7,7 +7,7 @@ import { PI, cos, sin, min, max } from '../core/math.mjs';
 export const INK = {
   sky: '#070921', land: '#11153a', rim: '#5d6db4', city: '#1b2153', house: '#303a80', wall: '#8b9cdc', path: '#6679c6',
   walk: '#8fa6ee', petal: '#e9b9c6', dark: '#8d86ad', bloom: '#d9a5c4', root: '#57c9d8', hill: '#7a63b4', night: '#05071a',
-  you: '#e9fbff', foe: '#ff7f72', folk: '#6fe3d2',
+  you: '#e9fbff', foe: '#ff7f72', folk: '#6fe3d2', goal: '#ffd27a',
 };
 const mid = (GORGE.from + GORGE.to) / 2,
   wide = i => ((GORGE.from - GORGE.to) / 2) * min(1, 0.12 + 1.3 * sin((i / 12) * PI)); // 離兩岸多遠，兩頭收尖
@@ -34,7 +34,13 @@ function paths() {
     city: make(p => p.arc(city.x, city.z, city.r, 0, PI * 2)),
     streets: make(p => {
       for (const s of streets)
-        if (s.r) {
+        if (s.r1) {
+          // 南門外平台：一段弧
+          p.moveTo(s.x + sin(s.half) * s.r1, s.z + cos(s.half) * s.r1);
+          p.arc(s.x, s.z, s.r1, PI / 2 - s.half, PI / 2 + s.half);
+          p.arc(s.x, s.z, s.r0, PI / 2 + s.half, PI / 2 - s.half, true);
+          p.closePath();
+        } else if (s.r) {
           p.moveTo(s.x + s.r, s.z);
           p.arc(s.x, s.z, s.r, 0, PI * 2);
         } else p.rect(s.x0, s.z0, s.x1 - s.x0, s.z1 - s.z0);

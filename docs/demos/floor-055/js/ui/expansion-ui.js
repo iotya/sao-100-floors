@@ -21,7 +21,7 @@ function buildDOM() {
   els.buffs = el(`<div id="xBuffs"></div>`);
   els.progress = el(`<div id="xProgress"></div>`);
   els.timing = el(`<div id="xTiming"><div class="t"></div><div class="sub"></div>
-    <div id="xTrack"><div id="xMarker"></div></div>
+    <div id="xTrack"><div id="xTimeFill"></div><div id="xMarker"></div></div>
     <div id="xMeter"><div id="xMeterFill"></div></div>
     <div class="pips"></div><div class="hint">E / 空白鍵 / 點擊　—　指針到中央綠區時敲下（Esc 取消）</div></div>`);
   els.timing.addEventListener("pointerdown", e => { e.preventDefault(); if (timingCb) timingCb(); });
@@ -90,7 +90,14 @@ function setMeter(frac, danger) {
   fill.id = "xMeterFill";
 }
 function updateTiming(pos, sub, pips) {
-  els.timing.querySelector("#xMarker").style.left = (pos * 100).toFixed(1) + "%";
+  const frac = Math.min(1, Math.max(0, pos));
+  if (els.timing.dataset.theme === "time") {
+    /* 剩餘時間條：單一漸變填充由滿到空（pos=剩餘比例），不用時機判定綠區 */
+    els.timing.querySelector("#xTimeFill").style.width = (frac * 100).toFixed(1) + "%";
+    els.timing.querySelector("#xTimeFill").classList.toggle("low", frac < 0.25);
+  } else {
+    els.timing.querySelector("#xMarker").style.left = (frac * 100).toFixed(1) + "%";
+  }
   if (sub !== undefined) els.timing.querySelector(".sub").textContent = sub;
   if (pips !== undefined) els.timing.querySelector(".pips").textContent = pips;
 }
@@ -110,7 +117,7 @@ function openSupply(view, cb) {
   body.innerHTML = `<p style="color:#5d7484;font-size:12px">奧黛特的帳本：領用要登記，同一天不可重複領。
     目前持有：回復結晶 <b>${view.heal}</b>　水晶錠 <b>${view.ingot}</b>　柯爾 <b>${view.col.toLocaleString("en-US")}</b></p>`;
   body.append(
-    rowBtn("領取今日補給", "回復結晶 ×2 ＋ 乾糧折現 1,500 柯爾（每日一次）",
+    rowBtn("領取今日補給", "特級回復結晶（綁定）×2 ＋ 乾糧折現 1,500 柯爾（每日一次，綁定不可賣）",
       view.canClaim ? "可領取" : "已領取", !view.canClaim, cb.claim),
     rowBtn("整理裝備", view.gearDesc, view.forgeLabel || "", false, cb.gear),
     rowBtn("修理武器", "花 2,000 柯爾過火研磨，攻擊 +6%（150 秒）", "2,000 柯爾", view.col < 2000, cb.repair),

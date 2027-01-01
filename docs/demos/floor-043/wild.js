@@ -1,12 +1,19 @@
 import { verdure, crownClump } from './verdure.js';
-import { stand } from './realm-plan.js';
+import { fork, occupy, wedge } from './footprint.js';
+import { clearway as railway } from './rail-plan.js';
+import { clearing, floorOf, hollow, survey } from './quarry-plan.js';
+import { quarryGround } from './quarry-scene.js';
 import { terrainVisibility } from './terrain-visibility.js';
 import { apart } from './apart.js';
-import { limb, fern } from './understory.js';
+import { fern } from './understory.js';
 import { sandFront, basaltFall } from './landscape.js';
 import { height, rockX, rockY, terrainBlocks } from './relief.js';
 export { height };
-import { spray, green } from './grove.js';
+import { colossi } from './bark.js';
+import { shrubs } from './thicket.js';
+import { cobble } from './crag.js';
+import { pourLava } from './magma.js';
+import { pools, rivers, shore } from './lava-plan.js';
 import { tower } from './layout.js';
 import { ancient, copperRim, strata } from './frontier.js';
 import {
@@ -51,7 +58,7 @@ export function soil(i, x, r) {
   return y.getY(n + 230) * (a + b - 1) + (1 - b) * y.getY(n + 1) + (1 - a) * y.getY(n + 229);
 }
 import { flow, breeze, currentGLSL, swellGLSL, bands, gusts, vec } from './field-wind.js';
-import { fields, glades, tracks, species } from './field-plan.js';
+import { fields, tracks, species } from './field-plan.js';
 export { trail } from './field-plan.js';
 // 踩踏蒙版只覆蓋鏡頭附近，地表與植株共享同一組地圖座標。
 const pixels = new Uint8Array(512 * 512);
@@ -132,7 +139,6 @@ function meadow(i) {
       float b=noise(vMapUv*8.);
       float track=abs(soil.x-${tracks[i].toFixed(1).replace('-', '(-') + (tracks[i] < 0 ? ')' : '')}-2.2-2.45*sin((soil.y-1146.)*.138)-4.35*sin((soil.y-1146.)*.041));
       float d=${i === 0 ? 'abs(track-.77)' : i === 2 || i === 4 ? '30.' : 'track'};
-      ${i === 1 ? glades.map(([x, r, w]) => `d=min(d,length(soil-vec2(${vec([x, r])}))-${(w - 0.7).toFixed(1)}+2.2*(noise(soil*.61)-.5));`).join('') : ''}
       float sand=1.-smoothstep(${i === 0 ? '.12,.33' : '.42,.86'},d+warp.y*.2-.1);
       float distanceToGround=length(cameraPosition-vEarth);
       // 三十多米外全由花色蓋住，底下的泥土和貼圖不必算。
@@ -186,10 +192,7 @@ function meadow(i) {
       float sweep=current(vec2(soil.x,-soil.y));
       diffuseColor.rgb*=1.+(.083*sweep+.34*(swell(vec2(soil.x,-soil.y),${vec(gusts[i])})-${(0.31 * gusts[i][2]).toFixed(3)}*min(1.5,breeze)))*smoothstep(11.,53.,distanceToGround);
       }
- // 雲隙光在坡面掃過，亮處偏暖，陰面留冷色，沿用原本的雲影取樣。
- float cloud=smoothstep(.24,.76,shade)*smoothstep(16.,105.,distanceToGround);
- diffuseColor.rgb*=mix(.43,1.06,smoothstep(1.,26.,distanceToGround))*(.69+.46*shade);
- diffuseColor.rgb*=mix(vec3(.94,.97,1.04),vec3(1.28,1.15,1.02),cloud);
+ diffuseColor.rgb*=mix(.43,1.06,smoothstep(1.,26.,distanceToGround))*(.71+.49*shade);
  diffuseColor.rgb+=vec3(.106,.097,.04)*smoothstep(.69,.89,petals)*smoothstep(25.,64.,distanceToGround);
       vec2 markUV=(soil-scuffOrigin)/64.+.5;
       if(scuffZone==${i}.0 && max(abs(markUV.x-.5),abs(markUV.y-.5))<.5){
@@ -206,40 +209,6 @@ function meadow(i) {
       );
   };
   return mat;
-}
-function lava() {
-  return new T.ShaderMaterial({
-    uniforms: { time },
-    vertexShader,
-    side: T.DoubleSide,
-    fragmentShader: `
-    varying vec3 world;uniform float time;
-    ${noise}
-    void main(){
-      vec2 p=world.xz;
-      float a=fbm(p*.025+time*.012);
-      vec2 drift=p*.103+vec2(3.*a,time*.07);
-      float n=fbm(drift+fbm(drift*1.77+time*.048));
-      float cracks=fbm(p*1.7+n*8.);
-      float crust=abs(n-.47)+.094*cracks+.039*fbm(drift*2.48-n*3.);
-      vec3 c=mix(vec3(1.,.91,.32),vec3(1.,.23,.018),smoothstep(.02,.085,crust));
-      c=mix(c,vec3(.014,.009,.008)+vec3(.072,.039,.036)*cracks,smoothstep(.067,.129,crust));
-      c*=.73+.58*cracks;
-      c+=vec3(1.35,.236,.015)*smoothstep(.62,.82,cracks+.085*sin(p.x));
-      // 在冷凝的黑曜岩脊上生成火境花帶。
- float xx=dot(p,vec2(${cos(step * 3)},${sin(step * 3)}));
- float zz=${tower}-dot(p,vec2(${sin(step * 3)},${-cos(step * 3)}));
- float channel=abs(xx-.28*zz-3.1*sin(zz*.36));
- float crustMask=1.-smoothstep(2.35,3.68,channel-.52*cos(zz*.94)+.42*(cracks-.5));
- vec3 ridge=vec3(.034,.022,.028)*(.58+.89*cracks+.53*noise(p*11.));
- ridge+=vec3(.53,.033,.003)*(1.-smoothstep(.002,.018,abs(n-.48)));
- float vein=abs(sin(.092*xx+.036*zz+sin(.052*zz)+.41*cos(.18*xx-.27*zz)));
- crustMask=max(crustMask,smoothstep(6.,33.,length(vec2(xx,zz))+15.*(noise(p*.11)-.55))*(1.-smoothstep(.23,.36,vein)));
- c=mix(c,ridge,crustMask);
- c=mix(c,vec3(.178,.060,.032),smoothstep(65.,660.,distance(world,cameraPosition))*.81);
-      c=mix(c,mix(vec3(.28,.075,.025),vec3(1.,.38,.03),smoothstep(.26,.7,a)),smoothstep(450.,1600.,cameraPosition.y)*.88);gl_FragColor=vec4(c*mix(vec3(1.),vec3(1.35,.62,.37),1.-smoothstep(50.,450.,cameraPosition.y)),1.);
-    }`,
-  });
 }
 // 花田從城角展向圓弧，星角從城邊收至星尖。共享邊高歸零。
 // 遠景仍共用原有位置、法線、材質與所有邊界頂點，只精簡內部三角形。
@@ -273,7 +242,7 @@ function distantIndex(nx, ny) {
 const covers = new Map();
 function cover(i, field) {
   const key = (field ? 'F' : 'W') + i;
-  if (!covers.has(key)) covers.set(key, field ? meadow(i) : i === 3 ? lava() : strata(i));
+  if (!covers.has(key)) covers.set(key, field ? meadow(i) : strata(i));
   return covers.get(key);
 }
 // 各入口第一眼看得到的地面。F 是花海，W 是五行星角，S 是星角上成批的岩塊。
@@ -313,7 +282,18 @@ export function swatches(id, hide) {
     return o;
   });
 }
+// 讓開以前的高度。
+let raw = null;
 function ground(parent, i, field, { index, ends, position, normal, color, uv }) {
+  // 採石場的石台、深坑和運石道另有自己的地面，這裡的網格先往下讓。
+  if (i === 4 && !field) {
+    raw = Float32Array.from({ length: position.length / 3 }, (_, k) => position[3 * k + 1]);
+    survey((x, r) => slope(4, x, r, (n) => raw[n]));
+    for (let k = 0; k < position.length; k += 3) {
+      const low = hollow(position[k], -position[k + 2]);
+      if (low !== null && low < position[k + 1]) position[k + 1] = low;
+    }
+  }
   const geo = new T.BufferGeometry();
   for (const [name, data, n] of [
     ['position', position, 3],
@@ -369,10 +349,25 @@ function ground(parent, i, field, { index, ends, position, normal, color, uv }) 
     );
   }
 }
+// 巨木只取貼近地面的幾圈，算擋路的範圍用不到整棵。
+const stumps = new Map();
+function footing(geo) {
+  if (stumps.has(geo)) return stumps.get(geo);
+  const { position } = geo.attributes,
+    list = Array.from(geo.index.array),
+    keep = [];
+  for (let k = 0; k < list.length; k += 3) if (Math.min(position.getY(list[k]), position.getY(list[k + 1]), position.getY(list[k + 2])) < 0.1) keep.push(list[k], list[k + 1], list[k + 2]);
+  const out = { attributes: geo.attributes, index: { array: keep } };
+  stumps.set(geo, out);
+  return out;
+}
 function forest(g) {
   const treeBark = strata(2, true),
     rand = random(90),
     b = new Batch();
+  // 樹幹一棵疊一棵，先寫深度再上色，被擋住的就不必算。樹身是封閉的，也不用畫背面。
+  treeBark.side = T.FrontSide;
+  treeBark.userData.wide = true;
   for (let j = 0; j < 1020; j++) {
     const r = gate + 48 + rand() * 1780,
       x = (rand() * 2 - 1) * ((span * (R - r)) / (R - gate) - 36);
@@ -380,11 +375,12 @@ function forest(g) {
     if (Math.hypot(x, r - tower) < 52) continue;
     const y = height(2, false, x, r),
       h = 47 + rand() * 80;
-    stand(2, x, r, 6.4, y + h);
-    b.add(post, treeBark, 0x865438, x, y + h * 0.45, -r, 6, h + 18, 6);
+    const at = [x, y - 4, -r, 6, h + 13, 6, j * 1.7];
+    b.add(colossi[j % 3], treeBark, [0x86583b, 0x7a5a44, 0x8c6445][j % 3], ...at);
+    // 板根之間的凹處走得進去。
+    fork(2, footing(colossi[j % 3]), y, wedge(10), true, ...at);
     for (let j = 0; j < 4; j++) {
       const a = (j * pi) / 2 + rand();
-      limb(b, treeBark, 0x6f5533, [x, y + 16, -r], [x + sin(a) * 14, y - 2, -r + cos(a) * 14], 3.82);
       b.add(
         crownClump,
         verdure,
@@ -398,8 +394,15 @@ function forest(g) {
         rand() * pi,
       );
     }
-    for (let k = 0; k < 4; k++)
-      b.add(spray, green, 0xbeca96, x + rand() * 24 - 12, y + 2, -r + rand() * 22 - 11, 7, 6, 5, k, 0.3);
+    // 樹腳的灌木，長在板根外側。
+    for (let k = 0; k < 4; k++) {
+      const a = rand() * 2 * pi,
+        d = 8 + rand() * 5,
+        u = x + d * sin(a),
+        v = r - d * cos(a),
+        s = 1.5 + rand() * 1.5;
+      b.add(shrubs[k % 3], verdure, [0xffffff, 0xe2efd0, 0xd2e6d6, 0xfff0d8][k], u, height(2, false, u, v) - 0.1, -v, s, s * (0.8 + 0.4 * rand()), s, a);
+    }
   }
   for (let j = 0; j < 1550; j++) {
     const x = rand() * 200 - 100,
@@ -407,13 +410,16 @@ function forest(g) {
       y = height(2, false, x, r);
     if (Math.abs(x - 32 * sin((r - gate) * 0.012)) < 8) continue;
     if (j < 290) fern(b, x, y, -r, 1.5 + rand(), j);
-    else b.add(spray, green, 0xbbcc85, x, y + 0.26, -r, 2, 1.7, 1.5, j, 0.61);
+    else b.add(shrubs[2], verdure, j % 2 ? 0xdcebc4 : 0xb9d6b4, x, y - 0.05, -r, 0.75, 0.42 + 0.3 * rand(), 0.75, j);
   }
   b.finish(g);
 }
 // 按侵蝕後的實際三角面反算高度，橫向擾動的格子也能貼地。
 export function realmFloor(i, x, r) {
   if (i === 1) return -2;
+  return i === 4 ? floorOf(x, r, () => slope(4, x, r)) : slope(i, x, r);
+}
+function slope(i, x, r, tall = (n) => peaks[i].attributes.position.getY(n)) {
   if (r <= gate || r >= R - 0.02 || Math.abs(x) >= ((R - r) * span) / (R - gate) || !peaks[i])
     return height(i, false, x, r);
   const v = ((r - gate) * rockY) / (R - gate),
@@ -434,14 +440,14 @@ export function realmFloor(i, x, r) {
   const d = x - plane.getX(n + 1) * (1 - b) - plane.getX(m) * b;
   if (d < 0)
     return (
-      (1 - b) * plane.getY(n + 1) +
-      b * plane.getY(m) +
-      (d * (plane.getY(n + 1) - plane.getY(n))) / (plane.getX(n + 1) - plane.getX(n))
+      (1 - b) * tall(n + 1) +
+      b * tall(m) +
+      (d * (tall(n + 1) - tall(n))) / (plane.getX(n + 1) - plane.getX(n))
     );
   return (
-    (1 - b) * plane.getY(n + 1) +
-    b * plane.getY(m) +
-    (d * (plane.getY(m + 1) - plane.getY(m))) / Math.max(0.00001, plane.getX(m + 1) - plane.getX(m))
+    (1 - b) * tall(n + 1) +
+    b * tall(m) +
+    (d * (tall(m + 1) - tall(m))) / Math.max(0.00001, plane.getX(m + 1) - plane.getX(m))
   );
 }
 function rockBase(i, x, r) {
@@ -488,44 +494,36 @@ function details(g, i) {
     }`,
         })
       : null;
-  const rockForm = new T.DodecahedronGeometry(1, 1);
-  const attr = rockForm.attributes.position;
-  for (let n = 0; n < attr.count; n++) {
-    const x = attr.getX(n),
-      y = attr.getY(n),
-      z = attr.getZ(n),
-      f = 1 + 0.134 * sin(x * 9 + z * 15 + y * 12) + 0.085 * cos(x * 28 - z * 37);
-    attr.setXYZ(n, x * f, (y * 0.78 + 0.081 * sin(z * 14)) * f, z * f);
+  // 火只從熔岩裡冒出來，大多貼著河面燒，少數竄得高。
+  if (i === 3) {
+    const spots = [...rivers.flat().filter((_, k) => k % 6 === 2), ...pools.flatMap((p) => [[p.x, p.r], [p.x + 0.4 * p.size, p.r - 0.3 * p.size]])];
+    for (const [x0, r0] of spots) {
+      const x = x0 + 2 * rand() - 1,
+        r = r0 + 2 * rand() - 1,
+        tall = 1.5 + 4.6 * rand() ** 3;
+      if (rand() < 0.35 || shore(x, r) > -1.6) continue;
+      for (let k = 0; k < 2; k++) b.add(flame, plume, 0xffffff, x, rockBase(i, x, r) + tall * 0.44, -r, tall * 0.9, tall, 1, (k * pi) / 2 + rand());
+    }
+    b.finish(g, false);
+    return;
   }
-  rockForm.computeVertexNormals();
+  const rockForm = cobble(31 + i, 4);
   for (let j = 0; j < 1150; j++) {
     const r = gate + 32 + rand() * 1860,
       x = (rand() * 2 - 1) * (((R - r) * span) / (R - gate) - 14);
     if (Math.hypot(x, r - tower) < 42) continue;
     const y = rockBase(i, x, r),
       h = 3 + rand() ** 3 * 25;
-    if (i === 3) {
-      if (Math.hypot(x - 14, r - 1040) < 32) continue;
-      for (let k = 0; k < 2; k++)
-        b.add(flame, plume, 0xffffff, x, y + h * 0.32, -r, h * 0.85, h * 0.85, 1, (k * pi) / 2 + 1);
-    } else {
-      // 岩塊有一半埋在土裡，露出地面的部分窄一些。
-      stand(i, x, r, h * 0.8, y + h * 0.4);
-      b.add(
-        rockForm,
-        rock,
-        i === 0 ? 0xffc84a : 0xc4834c,
-        x,
-        y - h * 0.53,
-        -r,
-        h * 0.89,
-        h,
-        h * 0.74,
-        rand(),
-        rand(),
-        rand(),
-      );
+    if (i === 0 && railway(x, r, 1 + h * 0.4)) continue;
+    // 採石場和運石道上不放岩塊。先抽掉它的三個轉角，後面的岩塊才留在原位。
+    if (i === 4 && clearing(x, r, h * 0.7)) {
+      for (let k = 0; k < 3; k++) rand();
+      continue;
     }
+    // 岩塊有一半埋在土裡，擋路的範圍照露出地面的部分算。
+    const at = [x, y - h * 0.53, -r, h * 0.89, h, h * 0.74, rand(), rand(), rand()];
+    b.add(rockForm, rock, i === 0 ? 0xffc84a : 0xc4834c, ...at);
+    occupy(i, rockForm, (u, v) => realmFloor(i, u, v), ...at);
   }
   b.finish(g, false);
   if (i === 4) sandFront(g);
@@ -564,7 +562,9 @@ export async function wild(scene, reliefs, breathe = () => {}) {
     const g = group(scene, -a);
     ground(g, i, false, reliefs[5 + i]);
     terrain.push([g.children[0], i, false]);
+    if (i === 4) quarryGround(g);
     await breathe();
+    if (i === 3) pourLava();
     const props = group(g);
     if (i === 2) forest(props);
     else details(props, i);

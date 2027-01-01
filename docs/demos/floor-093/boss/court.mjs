@@ -32,6 +32,7 @@ import { createArtsTitle } from '../ui/arts-title.mjs';
 
 // 特效：只讀規則，不改數值
 import { createAntiAngel } from './fx/anti-angel.mjs';
+import { createRaidView } from './fx/raid-view.mjs';
 import { createArtsFx } from './fx/arts-fx.mjs';
 import { createDouble } from './fx/double.mjs';
 import { createDuelFx } from './fx/duel-fx.mjs';
@@ -39,6 +40,7 @@ import { createEvenPetals, EVEN } from './fx/even-petals.mjs';
 import { createGhostFx } from './fx/ghost-fx.mjs';
 import { createGust } from './fx/gust.mjs';
 import { createItemFx } from './fx/item-fx.mjs';
+import { createRelayFx } from './fx/relay-fx.mjs';
 import { createReform } from './fx/reform.mjs';
 import { createScatter } from './fx/scatter.mjs';
 import { createSlit } from './fx/slit.mjs';
@@ -56,9 +58,10 @@ import { createStow } from './stow.mjs';
 import { softAurora } from '../core/aurora.mjs';
 import { createClash } from '../core/clash.mjs';
 import { captain, makeEnv } from '../core/env.mjs';
+import { HERE } from '../core/why.mjs';
 import { LEAP } from '../core/poses.mjs';
 import { current } from '../core/fighter.mjs';
-import { clamp, ease, sin, min, max, PI } from '../core/math.mjs';
+import { clamp, ease, sin, min, max, smooth, PI } from '../core/math.mjs';
 import { keeps } from '../core/oath.mjs';
 import { createSteady, steerBy, dodgeBy } from '../core/steady.mjs';
 import { createPrimer, fill } from '../core/prime.mjs';
@@ -75,8 +78,47 @@ function restOf(g) {
   return b.state === 'art' ? CFG.moves[b.art.k].name : b.state === 'finale' ? CFG.moves.finale.name : REST[b.state];
 }
 
+// 進來之前先等團長的圖（zones/index.mjs）
+export { painted } from '../models/captain-paint.mjs';
+// 落櫻斬沒閃的那幾次，當時在做什麼（第 15～17 場 22 次有 10 次沒閃，看不出是來不及還是沒看到）
+export function petalWhy(list) {
+  const none = list.filter(q => !q.dir && q.r !== 'avoid' && q.r !== 'dodge'),
+    n = f => none.filter(f).length,
+    busy = q => q.was === 'skill';
+  return none.length
+    ? `落櫻斬沒閃的 ${none.length} 次：她起手前就在放招 ${n(q => busy(q) && q.at < 0)}、起手後才放招 ${n(q => busy(q) && q.at >= 0)}、沒有動作 ${n(q => q.was === 'free')}、其他 ${n(q => !busy(q) && q.was !== 'free')}\n`
+    : '';
+}
+
+// 變拍之後的那一劍怎麼應對、血怎麼掉又怎麼回來。變拍對真人有多難，模擬量不出來，調難度時看這兩行
+export function wearText({ sway: s, hp: h }) {
+  const n = v => v.toFixed(0),
+    all = h.lost.reduce((a, v) => a + v, 0),
+    // 連擊一串會扣很多次小的，中位數只看有感覺的那幾下
+    big = h.lost.filter(v => v >= 4).sort((a, b) => a - b);
+  return (
+    `變拍 ${s.n} 次：閃開 ${s.avoid + s.dodge}、格擋 ${s.guard}、彈反 ${s.parry}、被打中 ${s.hit}` +
+    (s.late.length
+      ? `（沒彈開的隔幾秒：${s.late.map(([k, gap, r]) => `${CFG.moves[k].name} ${gap.toFixed(2)}${r === 'hit' ? ' 中' : ''}`).join('、')}）`
+      : '') +
+    '\n' +
+    `受傷 ${n(all)}（放劍技時 ${n(h.open)}；中位 ${n(big[big.length >> 1] ?? 0)}、最重 ${n(big.at(-1) ?? 0)}）；` +
+    `補血：藥水 ${n(h.brew)}、有人頂著 ${n(h.rest)}、其他 ${n(h.gift)}；最低剩 ${n(h.low)}；平均步調 ${(h.heat / max(1, h.sec)).toFixed(2)}\n`
+  );
+}
+
+// 攻略組這一場的紀錄
+const squadText = R =>
+  R
+    ? `攻略組：睡著 ${R.stats.slept} 人次、救回 ${R.stats.saved}、沉下去 ${R.stats.gone}、最多同時亮 ${R.stats.most} 根；盾衛頂住 ${R.stats.blocks} 次、換手 ${R.stats.swaps} 次；衝進去 ${R.stats.charges} 次\n`
+    : '';
+
+// 正式 Demo 彈反時的慢動作（zones/court.mjs 的 SLOW），從外面關不掉
+const LULL = { time: 0.55, rate: 0.18 };
 export function createZone(ctx) {
   let zone = null;
+  // 攻略組其他四十五個人：只有這座庭院有（boss/rules/raid.mjs）
+  CFG.raid.on = !new URLSearchParams(location.search).has('trio');
   const game = () => zone?.game;
   const { inner, t, queue, tick, say } = wrapContext(ctx, game);
   zone = make(inner);
@@ -209,6 +251,8 @@ export function createZone(ctx) {
     ghosts = createGhostFx({ root, double, strikes, flash, sfx, camera }),
     reform = createReform({ double, strikes, flash, sfx }),
     items = createItemFx({ root, me, phone });
+  // 攻略組其他的人
+  const raid = createRaidView({ root, env: env3, game, camera, phone, sfx });
   // 反天使：樁的光走到她身上，她就變強一截；鏡頭、慢動作與訊息都在那一刻
   const anti = createAntiAngel({
     root,
@@ -217,10 +261,12 @@ export function createZone(ctx) {
     phone,
     flash,
     sfx,
-    me: current.player, mate: current.ally, kin: trio.kin,
-    gain: n => {
+    me: current.player, mate: current.ally, kin: trio.kin, crowd: raid,
+    gain: (n, who) => {
       const g = game(),
         mine = g.player.state === 'sleep';
+      // 攻略組的人睡著：樁照亮，不停下來、不跳字
+      if (raid.find(who)) return;
       S.quake = max(S.quake, flash.calm ? 0 : 0.9);
       S.slow = max(S.slow, flash.calm ? 0 : mine ? 0.5 : 0.22);
       S.her = mine ? 1.7 : 0;
@@ -262,6 +308,8 @@ export function createZone(ctx) {
   const S = {
     // 鏡頭震動、往前一頓、慢動作還剩幾秒
     quake: 0, kick: 0, slow: 0,
+    // 正式 Demo 彈反的慢動作還剩幾秒；喊了 Switch 之後，還要補回時間幾秒
+    lull: 0, rush: 0,
     // 鏡頭的各種動作做到幾成（0～1）：繞到側面、過肩、貼近、抬高、抬頭、看樁、看她。her 是還要看她幾秒
     side: 0, lens: 0, near: 0, high: 0, up: 0, pole: 0, toHer: 0, her: 0,
     // 花瓣還要靜止幾秒、總共凍住了多少秒
@@ -291,8 +339,10 @@ export function createZone(ctx) {
   trio.kin.ground = () => 0;
   const { shoulder, lens, gaze } = createLens({ game, S, camera, anti, at: steady.at, spot: (...a) => last.spot(...a) }),
     rig = createRig({ camera, S, steady });
-  const { ring, FELT } = createFeel({
-    me, trio, pal, game, weight, old, clash, sfx, strikes, cap, xiii, queue, S, flash, arts, ward, roll,
+  // 誰的身體。盾衛接手時，一整組一起震
+  const bodyOf = who => ({ player: me, ally: pal, ally2: trio.kin, wall: raid.line })[who];
+  const { ring, FELT, exposed } = createFeel({
+    me, trio, pal, raid, game, weight, old, clash, sfx, strikes, cap, xiii, queue, S, flash, arts, ward, roll, hud, t,
   });
   S.camera = camera;
   const title = createArtsTitle({ t, flash }),
@@ -312,11 +362,52 @@ export function createZone(ctx) {
       S,
       clash,
       title,
-      jolt: (who, x, y, z) => (who === 'player' ? me : who === 'ally2' ? trio.kin : pal)?.jolt?.(x, y, z),
+      jolt: (who, ...to) => bodyOf(who)?.jolt?.(...to),
     });
   const { ON } = createEvents({
     path, game, xiii, sfx, S, flash, strikes, t, say, ctx, hud, me, cap, reform, sound, music, duel, ghosts, ring, items,
-    fire: scatter.fire, shards: scatter.shards, queue, barrage,
+    fire: scatter.fire, shards: scatter.shards, queue, barrage, exposed,
+  });
+  // Switch 換手：衝過去、亮圈、一起斬
+  const relay = createRelayFx({
+    root,
+    camera,
+    game,
+    strikes,
+    roll,
+    bloom,
+    gust: wind,
+    sfx,
+    S,
+    flash,
+    hud,
+    say,
+    t,
+    touch: phone,
+    jolt: (who, ...to) => bodyOf(who)?.jolt?.(...to),
+  });
+  Object.assign(ON, relay.ON);
+  FELT.switch = relay.shout;
+  const felt = FELT.damage;
+  FELT.damage = e => {
+    felt(e);
+    relay.blow(e);
+  };
+  // 攻略組：自己的畫面先反應，再告訴反天使誰睡著、誰醒來
+  const tell = type => e => {
+    raid.ON[{ sleep: 'raidSleep', wake: 'raidWake', gone: 'raidGone' }[type]]?.(e);
+    if (e.saved !== false) anti.on({ type, who: 'r' + e.i, wait: (e.nth ?? 0) * 0.22 }, game());
+  };
+  Object.assign(ON, raid.ON, {
+    raidSleep: e => {
+      tell('sleep')(e);
+      // 第一次有人倒下才說明
+      if (S.fell || game().over) return;
+      S.fell = true;
+      say(t('raid.fall'), t('raid.fallSub'), 4);
+    },
+    raidWake: tell('wake'),
+    raidGone: tell('gone'),
   });
   const last = createLastAct({ add, cap, me, S, sfx, say, t, sound, music, sky, SKY, scatter, strikes, camera });
 
@@ -326,6 +417,7 @@ export function createZone(ctx) {
     for (const e of g.felt?.splice(0) ?? []) {
       FELT[e.type]?.(e);
       anti.on(e, g);
+      if (g.raid && e.who === 'player' && (e.type === 'guard' || e.type === 'parry')) raid.brave();
     }
   }
 
@@ -418,6 +510,8 @@ export function createZone(ctx) {
       say(t('anti.start'), t('anti.startSub'), 4.2);
     }
     trio.update(dt, g);
+    raid.update(dt, g);
+    relay.update(dt, g);
     hush();
     arts.update(dt, g);
     anti.update(dt, g);
@@ -532,11 +626,13 @@ export function createZone(ctx) {
     arts.clear();
     anti.clear();
     trio.reset();
-    for (const q of [duel, ghosts, reform, items, weight, strikes, roll, bloom, aura, clash, even, severed, barrage]) q.clear();
+    raid.clear();
+    for (const q of [duel, ghosts, reform, items, weight, strikes, roll, bloom, aura, clash, even, severed, barrage, relay])
+      q.clear();
     swat.t = 9;
     xiii.clear();
     cues.reset();
-    S.quake = S.kick = S.her = S.toHer = queue.hold = 0;
+    S.quake = S.kick = S.her = S.toHer = S.lull = S.rush = queue.hold = 0;
     queue.later = null;
     const first = !ctx.world.metCaptain;
     ctx.world.metCaptain = true;
@@ -578,9 +674,14 @@ export function createZone(ctx) {
           // 正式 Demo 寫的倍率是電腦的上限；手機的上限低一截，照實際的寫，也註明是哪一種裝置
           zone.report
             .replace(/（倍率 [\d.]+）/, `（倍率 ${ctx.sharp().toFixed(2)}）`)
+            // 25.0 是手機的晚半拍，另外數（core/why.mjs）；這裡只數真的掉一格的（game.mjs）
+            .replace('超過 25 ms', '超過 29 ms')
             // 正式 Demo 的對照表沒有「使用道具」
             .replace(/undefined (?=\d)/g, '使用道具 ') +
           '\n' +
+          petalWhy(zone.game.stats.petals) +
+          wearText(zone.game.stats) +
+          squadText(zone.game.raid) +
           // 越後面越多是手機發燙，整場平均是別的原因
           (S.drops?.length ? `每分鐘掉格：${Array.from(S.drops, n => n ?? 0).join('、')}\n` : '') +
           (S.early?.length ? `第一分鐘每 10 秒：${Array.from(S.early, n => n ?? 0).join('、')}\n` : '') +
@@ -599,6 +700,8 @@ export function createZone(ctx) {
             : '') +
           (S.hitch ? `最久那一格：${Math.round(S.hitch.ms)} ms，開打 ${S.hitch.at.toFixed(0)} 秒，她在${S.hitch.what}\n` : '') +
           (ctx.why?.text() ?? '') +
+          // 2026-12-26 第 16 場：以為打的是試玩連結，其實是官網，差點把舊版的掉格算到新版頭上
+          `哪一版：${HERE}，${new Date(performance.timeOrigin).toLocaleTimeString('sv').slice(0, 5)} 開的頁面\n` +
           `裝置：${phone ? '手機' : '電腦'} ${innerWidth}×${innerHeight}；減少閃爍：${flash.calm ? '開' : '關'}\n` +
           (o.id ? `誓約：${ctx.t('oath.' + o.id)}（${o.broken ? '違誓' : '守住'}）` : '誓約：沒有立誓')
         );
@@ -624,6 +727,10 @@ export function createZone(ctx) {
           S.hitch = { ms, at: g.time, what: `「${CFG.moves[g.boss.move]?.name ?? '沒有出招'}」（${g.boss.state}）` };
         zone.slow(ms, cost, parts);
       },
+      // 攻略組其他人現在站在哪裡（檢查用）
+      get raid() {
+        return raid;
+      },
       // 手機手勢讀的是最先落下的那一個圈。場上同時有好幾個圈，不能讓外面自己去找
       get cue() {
         return cue;
@@ -646,14 +753,18 @@ export function createZone(ctx) {
         if (held) dt = raw = 0;
         tick(raw);
         primer.step();
-        if (raw <= 0.025) S.streak = 0;
+        if (raw <= 0.029) S.streak = 0;
         S.slow = max(0, S.slow - raw);
         S.quake = max(0, S.quake - raw * 2.6);
         S.kick = max(0, S.kick - raw * 3.2);
         swat.t += raw;
         unspin();
         aimStick();
-        const pace = S.slow > 0 ? dt * 0.25 : game()?.boss.state === 'freed' && game().boss.fin ? dt * 0.6 : dt;
+        let pace = S.slow > 0 ? dt * 0.25 : game()?.boss.state === 'freed' && game().boss.fin ? dt * 0.6 : dt;
+        // 喊了 Switch：彈反的慢動作不等它走完，把正式 Demo 放慢的那幾成補回來，隊友才衝得快
+        S.rush = max(0, S.rush - raw);
+        if (S.rush > 0) pace /= 1 - (1 - LULL.rate) * smooth(min(1, S.lull / LULL.time / 0.45));
+        S.lull = max(0, S.lull - pace);
         ward.update(pace);
         nests.update();
         zone.update(pace, raw);
@@ -697,6 +808,10 @@ export function createZone(ctx) {
         barrage.warm(ctx.renderer);
         const empty = fill(root);
         zone.warm();
+        // 替身有兩種外皮（fx/double.mjs），上面只畫到櫻花那種。殘影的黑影也先畫一次，第一次有人睡著時才不會頓一下
+        double.wear('shadow');
+        zone.warm();
+        double.wear('petal');
         empty();
       },
       // jumpBar(4)：直接到她停下劍的那一刻
@@ -727,12 +842,15 @@ export function createZone(ctx) {
         curtain(false);
         sound.intensity(1, 600); // 打到一半離開：壓低的配樂要還回去
         ctx.scaled = null;
+        hud.release();
         cues.dispose();
         opening.dispose();
         arts.dispose();
         anti.dispose();
         trio.dispose();
-        for (const q of [duel, ghosts, double, items, weight, strikes, roll, bloom, aura, clash, slit, barrage]) q.dispose();
+        raid.dispose();
+        for (const q of [duel, ghosts, double, items, weight, strikes, roll, bloom, aura, clash, slit, barrage, relay])
+          q.dispose();
         xiii.dispose();
         vignette.dispose();
         trail.dispose();
