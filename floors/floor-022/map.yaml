@@ -284,7 +284,7 @@ demo_v0_1:
   spawn: { x: -86, y: -36, z: 4.0, facing_bearing_deg: 47, note: "轉移門廣場中央，面向通往湖邊的村道；視線順著村道、棧橋到湖對岸" }
   places:
     - { id: "transfer_gate_plaza", name_zh: "轉移門廣場", x: -86, y: -36, z: 4.0, diameter_m: 24 }
-    - { id: "village_lane", label: "廣場通往湖邊的村道", from: [-76, -30], to: [-30, 14], z_from: 3.4, z_to: 1.1, length_m: 64, width_m: 3.5 }
+    - { id: "village_lane", label: "廣場通往湖邊的村道", from: [-76, -30], to: [-30, 14], z_from: 3.4, z_to: 1.1, length_m: 64, width_m: 3.5, note: "終點之後泥土路再延伸約 8 m，到 (-24, 19.5) 接上湖邊木平台；length_m 不含這一段" }
     - { id: "waterfront_deck", label: "湖邊木平台", x: -20, y: 24, deck_z: 1.0, size_m: [14, 8] }
     - { id: "main_pier", label: "棧橋", from: [-14, 30], to: [13, 66], deck_z: 1.0, length_m: 45, width_m: 2.4, end_platform_m: [6, 6], water_depth_at_end_m: 3.7 }
     - { id: "side_pier", label: "小棧橋（繫小船）", from: [-60, 81], to: [-46, 86], deck_z: 0.8, length_m: 15, width_m: 1.6 }
@@ -294,7 +294,7 @@ demo_v0_1:
     - { id: "return_registry_hut", name_zh: "湖畔歸途登記所（登記小屋）", owner: "@bruceko", x: 38, y: -8, z: 0.9, footprint_m: [4.5, 5.5], door_bearing_deg: 0, note: "只有建築外觀。不放人物、不演支線、不點燈、不掛公開登記板" }
     - { id: "stream", label: "小溪", centerline: [[66, -130], [74, -104], [88, -80], [98, -54], [102, -32], [100, -15]], width_m: [1.6, 2.4], bed_below_ground_m: 0.9, source: "README.md:26（清澈溪流）", note: "把一條溪放在村子旁邊是提案" }
     - { id: "village_forest_loop", label: "村後林間小徑", waypoints: [[110, -22], [116, -44], [112, -68], [98, -84], [84, -87], [72, -90], [42, -102], [6, -110], [-32, -104], [-62, -88], [-84, -66], [-88, -50]], z: [0.4, 1.5, 3.9, 5.5, 6.0, 6.4, 7.9, 10.2, 12.1, 9.1, 6.6, 5.1], length_m: 284, width_m: 1.2, max_slope_percent: 10, note: "從棧道東段上岸，沿溪往上，過一座原木小橋，經林間空地回到廣場南側。這一段是村後的小徑，不是 README.md:31 那條 K4 到南岸湖畔的林間小徑" }
-    - { id: "log_bridge", label: "原木小橋", x: 84, y: -87, deck_z: 6.3, length_m: 7, width_m: 1.2 }
+    - { id: "log_bridge", label: "原木小橋", x: 84, y: -87, deck_z: 6.3, length_m: 7, width_m: 1.2, note: "過橋以橋面 6.3 為準；村後林間小徑在同一點的 6.0 是小徑的地面高度，兩端橋頭用土坡接上" }
     - { id: "forest_clearing", label: "林間空地（伐木後留下的開口）", x: -32, y: -104, z: 12.1, radius_m: 9, note: "區塊內最高的可到達點，朝北北東看得到屋頂與湖" }
   cabins:
     note: "村子靠湖這一側的 12 棟木屋；尺寸見設計書。door_bearing_deg 是門朝的羅盤方位（0 = 北，90 = 東）"
@@ -313,7 +313,7 @@ demo_v0_1:
       - { id: "c12", x: -108, y: -62, z: 7.1, door_bearing_deg: 60 }
   seats:
     - { id: "seat_pier_end", x: 13, y: 66, z: 1.0, facing_bearing_deg: 50, label: "棧橋盡頭的長凳" }
-    - { id: "seat_boardwalk_edge", x: 56, y: 5, z: 0.9, facing_bearing_deg: 20, label: "棧道邊緣，腳垂在水面上" }
+    - { id: "seat_boardwalk_edge", x: 56, y: 5, z: 0.9, facing_bearing_deg: 20, label: "棧道邊緣，腳垂在水面上", note: "座標是棧道中線上的互動點；實際坐的位置在棧道邊緣" }
     - { id: "seat_clearing_log", x: -32, y: -104, z: 12.1, facing_bearing_deg: 15, label: "林間空地的倒木" }
     - { id: "seat_cabin_window", x: -43, y: 28, z: 1.7, facing_bearing_deg: 56, label: "可進入木屋的窗邊座位，窗正對棧橋盡頭" }
   distant_views:
