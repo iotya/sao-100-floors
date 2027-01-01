@@ -52,7 +52,21 @@ function onStrike() {
 | `canHint()`、`hint()` | 作廢 3 個週期後開放，對應樑上那行小字 |
 | 事件 `pulse`、`quiet_start`、`cycle_spoiled`、`solved` | 由下一次 `update()` 回傳 |
 
-存檔用 `room.toJSON()`，讀檔用 `loadTuningRoom(data)`，資料不符會回傳 `{ ok: false, reason }`。`elapsed` 每次開頁都從 0 開始，所以存檔適合記「解開了沒、失敗幾次」。換頁後要接著玩，請建新的 `createTuningRoom()`。
+存檔用 `room.toJSON()`，讀檔用 `loadTuningRoom(data)`，資料不符會回傳 `{ ok: false, reason }`。這一組只適合 `elapsed` 還接得上的時候，例如同一頁裡暫存。
+
+`elapsed` 每次開頁都從 0 開始，換頁後讀回整份舊檔，敲擊會一直回 `time_reversed`。換頁只要記「解開了沒、失敗幾次」，再用失敗次數建新房間：
+
+```js
+// 離開前：存檔鍵由你決定
+const { done, fails } = room.result();
+save({ done, fails });
+
+// 新的一頁：沒解開才建房間，提示門檻接著算
+const saved = load() ?? { done: false, fails: 0 };
+const room = saved.done ? null : createTuningRoom({}, { fails: saved.fails });
+```
+
+`fails` 不是 0 以上的整數時，回傳 `{ ok: false, reason: 'bad_fails' }`。
 
 ## 要調的數值
 

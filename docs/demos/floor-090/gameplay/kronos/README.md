@@ -126,4 +126,4 @@ node docs/demos/floor-090/gameplay/kronos/timeline.mjs --phase 2 --seconds 48 --
 
 - 測過：`node --test "docs/demos/floor-090/tests/*.test.mjs"`。包含固定種子的隨機整場模擬，以及兩種打法的腳本：看齒輪的隊伍通關且沒吃到落斧；照鐘聲閃的隊伍在 P2 第一記半拍就挨斧。
 - 未驗證：還沒在瀏覽器或你的場景裡跑過。`GearRing_*` 的旋轉軸與正負號，要等模型進來才能核對；上面的範例假設模型正面朝 +Z、齒輪繞自己的 Z 軸轉。手感與難度沒有真人試玩。
-- 存讀檔：`snapshot()` 不含亂數狀態。要重現同一場，還原後先把同種子的 `rng` 空轉 `rngDraws` 次。
+- 存讀檔：`restore()` 會逐欄檢查，缺欄位或型別不對就回 `bad_snapshot`，原本的戰鬥不變。`snapshot()` 不含亂數狀態。要重現同一場，還原後先把同種子的 `rng` 空轉 `rngDraws` 次。

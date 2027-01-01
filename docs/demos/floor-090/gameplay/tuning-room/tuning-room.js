@@ -29,10 +29,13 @@ function validOptions(o) {
     && new Set(o.partials.map(p => p.hz)).size === o.partials.length;   // 同頻率出現兩次，第二個永遠抵不掉
 }
 
-export function createTuningRoom(options = {}) {
+/** carry.fails：換頁後沿用先前的失敗次數，提示門檻接著算。 */
+export function createTuningRoom(options = {}, carry = {}) {
   if (!options || typeof options !== 'object' || Array.isArray(options)) return fail('bad_options');
   const O = { ...DEFAULTS, ...options };
   if (!validOptions(O)) return fail('bad_options');
+  const fails = carry && typeof carry === 'object' ? (carry.fails === undefined ? 0 : carry.fails) : null;
+  if (!Number.isInteger(fails) || fails < 0) return fail('bad_fails');
 
   /** 該柱對的時刻：餘音衰減到與一下敲擊等強。不在餘音裡的柱回傳 null。 */
   const tauStar = hz => { const p = O.partials.find(q => q.hz === hz); return p ? O.halfLifeS * Math.log2(p.amp / O.strikeAmp) : null; };
@@ -42,7 +45,7 @@ export function createTuningRoom(options = {}) {
   const decay = (amp, from, to) => amp * 2 ** (-(to - from) / O.halfLifeS);
 
   // amp 帶正負號：敲擊與餘音反相，過頭就變負；對外只給絕對值。each = { hz, amp, at, cancelled }
-  const s = { lastT: null, cycleIndex: null, partials: [], foreign: [], struck: [], spoiled: false, quietSince: null, fails: 0, status: 'playing', pending: [] };
+  const s = { lastT: null, cycleIndex: null, partials: [], foreign: [], struck: [], spoiled: false, quietSince: null, fails, status: 'playing', pending: [] };
   const emit = (type, at, data = {}) => s.pending.push({ type, at, cycleIndex: s.cycleIndex, ...data });
   function openCycle(index) {
     Object.assign(s, { cycleIndex: index, foreign: [], struck: [], spoiled: false, quietSince: null });

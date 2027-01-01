@@ -225,6 +225,21 @@ test('回饋：早晚、落霜、foreign、repeat；殘餘強度照半衰期衰�
   const r = again.strike(114, T(2.0)); assert.deepEqual([r.result, r.counted, r.frost], ['matched', false, 0]);
 });
 
+test('換頁：用 result() 的失敗次數建新房間，從新頁的時刻正常敲，提示門檻接著算', () => {
+  const old = createTuningRoom();
+  for (const c of [50, 51]) { old.update(T(0, c)); old.strike(19, T(1, c)); }
+  assert.ok(old.result().fails === 2 && !old.canHint());
+  const { fails } = JSON.parse(JSON.stringify(old.result()));
+  assert.equal(loadTuningRoom(JSON.parse(JSON.stringify(old.toJSON()))).strike(114, T(2)).reason, 'time_reversed', '整份讀回會卡在舊時刻');
+  const fresh = createTuningRoom({}, { fails });
+  assert.equal(fresh.result().fails, 2);
+  assert.equal(fresh.strike(19, T(1)).ok, true);
+  assert.ok(fresh.result().fails === 3 && fresh.canHint());
+  assert.equal(play(fresh, SOLUTION, 1).events.at(-1).type, 'solved');
+  for (const bad of [-1, 1.5, '2', null, NaN]) assert.deepEqual(createTuningRoom({}, { fails: bad }), { ok: false, reason: 'bad_fails' });
+  assert.deepEqual(createTuningRoom({}, null), { ok: false, reason: 'bad_fails' });
+});
+
 test('提示：失敗滿 hintAfter 個週期才開放', () => {
   const room = createTuningRoom({ hintAfter: 3 });
   for (let c = 0; c < 3; c++) { assert.equal(room.canHint(), false); assert.equal(room.hint().ok, false); play(room, [[19, 1]], c); }

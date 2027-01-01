@@ -203,6 +203,80 @@ test('restore：欄位缺漏、不可為 null 或型別不符回 bad_snapshot，
   assert.deepEqual(createDriver().fight.restore(good), { ok: true }, '另一場也能還原');
 });
 
+test('restore：整場每個階段的快照都收；少掉任何一層的任何欄位都回 bad_snapshot', () => {
+  const HP = 21_500_000, kinds = new Set(), states = new Set(), full = new Set();
+  const paths = (o, at = []) => Object.entries(o).flatMap(([k, v]) => [[...at, k], ...(v && typeof v === 'object' ? paths(v, [...at, k]) : [])]);
+  const d = createDriver({ party: 2, rng: mulberry32(7) });
+  const probe = createDriver().fight, current = JSON.stringify(probe.snapshot());
+  const seen = new Set();
+  let checked = 0;
+  const look = () => {
+    const snap = d.fight.snapshot(), key = [snap.boss.state, snap.gear.seg.kind, snap.move?.id, snap.move?.locked, snap.insert !== null, snap.pulls.length > 0].join();
+    for (const k of ['move', 'hush', 'script', 'p3', 'insert']) if (snap[k]) full.add(k);
+    kinds.add(snap.gear.seg.kind); states.add(snap.boss.state);
+    if (snap.pulls.length) full.add('pulls');
+    if (seen.has(key)) return;
+    seen.add(key);
+    assert.deepEqual(createDriver().fight.restore(snap), { ok: true }, key);
+    for (const path of paths(snap)) {
+      if (['v', 'overrides', 'hpMax', 'outbox'].includes(path[0])) continue;
+      const bad = structuredClone(snap), last = path.at(-1), owner = path.slice(0, -1).reduce((o, k) => o[k], bad);
+      if (Array.isArray(owner)) continue;                              // 清單少一筆不算少欄位
+      delete owner[last];
+      assert.deepEqual(probe.restore(bad), { ok: false, reason: 'bad_snapshot' }, `${key}: ${path.join('.')}`);
+      checked++;
+    }
+    assert.equal(JSON.stringify(probe.snapshot()), current, '被退回時不動到現況');
+  };
+  d.onStep = look;
+  d.giveSword('mule', 0);
+  d.at(13, { type: 'damage', playerId: 'tank', amount: HP * 0.41 });
+  d.run(30); d.placeBehind('mule'); d.at(30.1, { type: 'insert_start', playerId: 'mule' });
+  d.at(50, { type: 'damage', playerId: 'tank', amount: HP * 0.3 });
+  d.run(110);
+  d.act({ type: 'damage', playerId: 'tank', amount: HP }); d.run(140);
+  assert.deepEqual([...kinds].sort(), ['coast', 'frozen', 'lattice', 'release', 'resync', 'winding']);
+  assert.deepEqual([...full].sort(), ['hush', 'insert', 'move', 'p3', 'pulls', 'script']);
+  for (const s of ['INTRO', 'TRANSITION_P2', 'SEIZED', 'TRANSITION_P3', 'WINDING', 'FULL_SWING', 'DEATH', 'DEAD']) assert.ok(states.has(s), s);
+  assert.ok(checked > 1000, `${checked}`);
+});
+
+test('restore：值互相矛盾、讀了才會當掉的快照也退回', () => {
+  const d = createDriver(); d.run(13.2);
+  const snap = d.fight.snapshot();
+  assert.ok(snap.move, '取樣時手上要有招式');
+  const cases = {
+    move: m => { m.move = null; }, 'move.id': m => { m.move.id = 'toString'; }, 'seg.kind': m => { m.gear.seg.kind = 'nope'; },
+    'boss.state': m => { m.boss.state = 'NAP'; }, 'untimed state with end': m => { m.boss.end = m.t + 1; }, 'end already past': m => { Object.assign(m.boss, { state: 'RECOVERY', end: m.t - 1 }); }, 'phase 3 without p3': m => { m.phase = 3; }, 'P3 state in P1': m => { m.boss.state = 'WINDING'; },
+    'locked without zones': m => { m.move.locked = true; m.move.zones = null; }, 'pull of no sword': m => { m.pulls = [{ playerId: 'mule', swordId: 99, x: 0, z: 0, end: 20 }]; },
+    'same player twice': m => { m.players.push(m.players[0]); }, 'cycle without pick': m => { m.cycle = 1; m.pick = null; },
+  };
+  for (const [name, spoil] of Object.entries(cases)) {
+    const bad = structuredClone(snap); spoil(bad);
+    assert.deepEqual(d.fight.restore(bad), { ok: false, reason: 'bad_snapshot' }, name);
+  }
+});
+
+test('P3 走回中央：轉場期間玩家不動時，第一次 wind_start 的朝向與步長無關', () => {
+  for (const [x, z] of [[9, 3], [-8, -6], [0, -12], [3, 0]]) {
+    const yaws = [0.01, 1 / 60, 0.5, 2, 11].map(dt => {
+      const d = createDriver({ party: 1 }); d.set('tank', { x, z });
+      d.at(13, { type: 'damage', playerId: 'tank', amount: 21_500_000 * 0.41 });
+      d.at(41.9, { type: 'damage', playerId: 'tank', amount: 21_500_000 * 0.3 });
+      d.run(43);
+      assert.equal(d.state.boss.state, 'TRANSITION_P3');
+      const { nextWind: wind } = d.state.p3;
+      while (d.state.megaT < wind) d.step(Math.min(dt, wind - d.state.megaT));
+      assert.equal(d.events.filter(e => e.type === 'wind_start').length, 1);
+      const { boss } = d.state;
+      assert.ok(Math.hypot(boss.x, boss.z) < 1e-6);
+      assert.ok(Math.hypot(boss.fx - x / Math.hypot(x, z), boss.fz - z / Math.hypot(x, z)) < 1e-6, `dt ${dt} 沒有面向玩家 (${x}, ${z})`);
+      return boss;
+    });
+    for (const b of yaws) assert.ok(Math.hypot(b.fx - yaws[0].fx, b.fz - yaws[0].fz) < 1e-6);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // (a) 隨機模擬：固定種子、多種人數、隨機輸入；同一份輸入用三種 dt 切法各跑一次。
 // 玩家位置每 0.1 秒（輸入格）更新一次，三種切法都把輸入格切得更細，所以輸入相同。

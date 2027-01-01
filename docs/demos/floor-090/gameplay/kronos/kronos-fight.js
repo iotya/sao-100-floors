@@ -6,17 +6,12 @@ import {
 } from './clock.js';
 import { chasePlan, dist, facing, placeShape, pointInShape, turnToward, walkToward } from './shapes.js';
 import { carriedBy, createSwordOps, createSwords, swordsLeft } from './swords.js';
+import { validSnapshot } from './snapshot.js';
 
 const VERSION = 1;
 const EPS = 1e-9;                               // 同一刻的容許誤差（秒）
 const RAD = Math.PI / 180;
 const INVULNERABLE = new Set(['INTRO', 'DEATH', 'DEAD']);
-// 內部狀態裡可以是 null 的欄位，以及有值時的型別；其餘欄位一律不可為 null。
-const NULLABLE = {
-  move: 'object', hush: 'object', script: 'object', p3: 'object', insert: 'object',
-  hourNext: 'number', armedHour: 'number', cycle: 'number', pick: 'number', jamCycle: 'number', lastId: 'string',
-};
-const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const fail = reason => ({ ok: false, reason });
 const clone = o => JSON.parse(JSON.stringify(o));
 const validPlayers = list => Array.isArray(list) && list.every(p => p && (typeof p.id === 'string' || Number.isFinite(p.id)) && Number.isFinite(p.x) && Number.isFinite(p.z))
@@ -144,7 +139,7 @@ export function createKronosFight({ rng, hpScale = 1, constants = {} } = {}) {
     emit('gear_halt', at);
     const arrive = at + Math.hypot(s.boss.x, s.boss.z) / C.RETURN_M_S;
     const windStart = gridCeil(arrive + C.WIND_SETTLE_S, C.PERIOD_S, offsetOf(3, C));
-    s.p3 = { windStart, nextWind: windStart, hushAt: null };
+    s.p3 = { windStart, nextWind: windStart, hushAt: null, arriveAt: arrive };
     enter('TRANSITION_P3', at, windStart);
   }
   function startWind(at) {
@@ -328,7 +323,7 @@ export function createKronosFight({ rng, hpScale = 1, constants = {} } = {}) {
       queue[0]?.at, tickDue()?.at, s.gear.seg.kind === 'coast' ? null : s.gear.seg.end, s.boss.end, s.insert?.end, ...s.pulls.map(p => p.end),
       s.script && s.script.i < T2.length ? s.script.H + T2[s.script.i][0] : null,
       m && lockAt(m), m && nextHit(m), s.hourNext === null ? null : s.hourNext - C.HUSH_S,
-      s.p3?.hushAt, idle && s.phase === 3 ? s.p3.nextWind : null, idle ? s.grid : null,
+      s.p3?.hushAt, s.p3?.arriveAt, idle && s.phase === 3 ? s.p3.nextWind : null, idle ? s.grid : null,
     ];
     return times.reduce((best, t) => (t !== null && t !== undefined && t < best ? t : best), Infinity);
   }
@@ -376,6 +371,7 @@ export function createKronosFight({ rng, hpScale = 1, constants = {} } = {}) {
     if (s.script && s.script.i < T2.length && due(s.script.H + T2[s.script.i][0])) { const [t, run] = T2[s.script.i++]; run(s.script.H + t); }
     if (s.move && due(lockAt(s.move))) { s.move.zones = shapes(); s.move.locked = true; }
     if (s.move && due(nextHit(s.move))) hit(nextHit(s.move));
+    if (due(s.p3?.arriveAt)) s.p3.arriveAt = null;                     // 走回中央：只切段，下一段才改成轉向目標
     if (due(s.p3?.hushAt)) {
       const at = s.p3.hushAt, until = at + C.WIND_HUSH_S;
       s.p3.hushAt = null;
@@ -469,11 +465,7 @@ export function createKronosFight({ rng, hpScale = 1, constants = {} } = {}) {
       if (!data || typeof data !== 'object' || Array.isArray(data)) return fail('bad_snapshot');
       if (data.v !== VERSION) return fail('bad_version');
       if (data.overrides !== overrides || data.hpMax !== hpMax) return fail('constants_mismatch');
-      const same = (a, b) => typeof a === typeof b && Array.isArray(a) === Array.isArray(b);
-      const fits = k => (data[k] === null ? k in NULLABLE
-        : k in NULLABLE ? typeof data[k] === NULLABLE[k] && !Array.isArray(data[k]) : same(s[k], data[k]));
-      if (!Object.keys(s).every(k => k in data && fits(k)) || !validPlayers(data.players) || data.swords.length !== s.swords.length
-        || ![...data.swords, ...data.pulls, data.gear.seg].every(plain)) return fail('bad_snapshot');
+      if (!validSnapshot(data, C)) return fail('bad_snapshot');
       const copy = clone(data);
       for (const k of Object.keys(s)) s[k] = copy[k];
       return { ok: true };
