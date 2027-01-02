@@ -1,4 +1,4 @@
-// ai_assisted: true · human_reviewed: true
+// ai_assisted: true · human_reviewed: false
 // Hand-crafted story-authentic routes for all 53 named outer-disc residents (disc/story.js FOLK).
 // Every stop references real place.json / scene_*.json objects and includes a story `why`.
 // Pure logic (zero Three.js, deterministic seeded PRNG); resolves against walkHeight/pushOut/treeBlocks.
@@ -31,7 +31,7 @@ export const NAMED_ROUTES = Object.freeze({
     name: '小皮普', role: '噴泉邊的孩子', look: 'child', speed: 1.32, loop: true,
     stops: [
       { special: 'ring', center: [-400, -705], radius: 5.8, angle: 0.75, dwell: [4, 7], clip: 'Idle', why: '繞著噴泉圓環快步小跑，聽水聲從四條路傳回來' },
-      { special: 'ring', center: [-400, -705], radius: 5.6, angle: 1.85, dwell: [8, 12], clip: 'Idle', why: '伏在噴泉池沿往水底張望，尋找那枚被咬過的一柯爾硬幣' },
+      { special: 'ring', center: [-400, -705], radius: 5.6, angle: 1.85, dwell: [8, 12], clip: 'Idle', why: '伏在噴泉池沿往水底張望，尋找那枚被咬過的一珂爾硬幣' },
       { props: ['notice_board', 'lamp_post'], pick: 0, standOff: 1.5, dwell: [5, 8], clip: 'Idle', why: '跑到圓環告示處瞄一眼懸索站是不是又掛了紅旗' },
       { props: ['cart_sacks', 'barrel', 'rail'], pick: 0, standOff: 1.3, dwell: [4, 6], clip: 'Wave', why: '聽見大人走近就溜到麻袋貨車旁繞開幾步再探頭' },
       { special: 'home', dwell: [5, 8], clip: 'Idle', why: '折回噴泉南側準備再繞一圈' }
@@ -63,7 +63,7 @@ export const NAMED_ROUTES = Object.freeze({
     lookTargets: [
       { props: ['brazier'], pick: 0, dwell: 7, why: '留意每四小時添炭的北隘烽火盆火勢' },
       { props: ['s_northpass', 'banner_red'], pick: 0, dwell: 8, why: '仰望北隘瞭望塔與遠方迷宮塔頂烽火方向' },
-      { props: ['crate', 'crate_stack'], pick: 0, dwell: 6, why: '清點北上攻略隊伍停靠報數的補給木箱' },
+      { props: ['crate', 'crate_stack'], pick: 0, dwell: 6, why: '清點北上攻略組停靠報數的補給木箱' },
       { props: ['bench', 'barrel_water'], pick: 0, dwell: 6, why: '巡視隘口報到處確認出發人數' }
     ]
   },
@@ -262,7 +262,7 @@ export const NAMED_ROUTES = Object.freeze({
   swbeacon: {
     name: '布蘭特', role: '西南岬守燈人', look: 'fisher', speed: 0.92, loop: true,
     stops: [
-      { props: ['s_swbeacon', 'lamp_post'], pick: 0, standOff: 1.8, dwell: [10, 15], clip: 'Idle', why: '檢查西南岬小燈塔火口，望向東南大燈塔確認對成航道一線' },
+      { props: ['s_capelight', 'lamp_post'], pick: 0, standOff: 1.8, dwell: [10, 15], clip: 'Idle', why: '檢查西南岬小燈塔火口，望向東南大燈塔確認對成航道一線' },
       { props: ['drying_rack', 'net_pile'], pick: 0, standOff: 1.5, dwell: [8, 12], clip: 'Idle', why: '翻理岬角晾網並檢查防霧夜用的備油箱' },
       { props: ['crate_stack', 'log_stack'], pick: 0, standOff: 1.5, dwell: [8, 12], clip: 'Idle', why: '清點給霧夜敲鐘與點燈備用的油木箱' },
       { props: ['stone_wall', 'cottage_plank'], pick: 0, standOff: 1.6, dwell: [9, 14], clip: 'Idle', why: '靠海防石牆遠眺入海口來往船影' }
@@ -345,7 +345,7 @@ export const NAMED_ROUTES = Object.freeze({
     name: '芬恩', role: '古塚丘的看火人', look: 'elder', speed: 0.78, loop: true,
     stops: [
       { props: ['campfire'], pick: 0, standOff: 1.6, dwell: [11, 16], clip: 'Idle', why: '添柴守護為第一批四十一位定居者燃起的夜火' },
-      { props: ['s_barrow'], pick: 0, standOff: 2.0, dwell: [12, 18], clip: 'Idle', why: '停在一年只照得到一天日出的古塚石門前默數手牽手刻痕' },
+      { props: ['s_barrowhall'], pick: 0, standOff: 2.0, dwell: [12, 18], clip: 'Idle', why: '停在一年只照得到一天日出的古塚石門前默數手牽手刻痕' },
       { props: ['standing_stone'], pick: 0, standOff: 1.6, dwell: [10, 14], clip: 'Idle', why: '沿草丘立石環慢步巡視整座峽谷視野' },
       { props: ['jar_group', 'gravestone', 'chest'], pick: 0, standOff: 1.5, dwell: [10, 15], clip: 'Idle', why: '檢視石門前盛裝麥穗的舊陶罐是否還乾淨' }
     ]
@@ -380,7 +380,7 @@ export const NAMED_ROUTES = Object.freeze({
   saltmine: {
     name: '格蕾塔・霍爾姆', role: '鹽岩礦領班', look: 'crowd_f1', speed: 0.96, loop: true,
     stops: [
-      { props: ['s_saltridge', 'saltstore'], pick: 0, standOff: 1.8, dwell: [9, 14], clip: 'Idle', why: '檢查礦口會自發微光的晶簇，叮囑礦工別亂敲發光那塊' },
+      { props: ['s_saltmine', 'saltstore'], pick: 0, standOff: 1.8, dwell: [9, 14], clip: 'Idle', why: '檢查礦口會自發微光的晶簇，叮囑礦工別亂敲發光那塊' },
       { props: ['minecart', 'rail'], pick: 0, standOff: 1.5, dwell: [8, 12], clip: 'Idle', why: '檢視直通礦坑的軌道與礦車插銷' },
       { props: ['salt_pile_big', 'sack_pile'], pick: 0, standOff: 1.6, dwell: [9, 13], clip: 'Idle', why: '核對剛運出的大型鹽岩堆與帶扁氣泡的白鹽晶' },
       { props: ['lamp_post', 'crate_stack', 'barrel'], pick: 0, standOff: 1.5, dwell: [8, 12], clip: 'Idle', why: '整理礦燈油料與出坑交班工具箱' }

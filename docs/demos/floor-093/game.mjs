@@ -14,8 +14,8 @@ import { createBand } from './audio/band.mjs';
 import { createStageMusic, loadScores } from './audio/stage-music.mjs';
 import { context, playWhenSilent, unlockOnTap } from './audio/context.mjs';
 import { createFlash } from './fx/flash.mjs';
-import { createPace } from './core/pace.mjs';
-import { createWhy } from './core/why.mjs';
+import { createPace, createQueue } from './core/pace.mjs';
+import { createWhy, HERE } from './core/why.mjs';
 import { skyVariant } from './sky/variants.mjs';
 import { CFG, rescueOf, saving, summary } from './boss/rules/combat.mjs';
 import { createWalkHud } from './ui/walk-hud.mjs';
@@ -28,11 +28,17 @@ import { quality } from './core/env.mjs';
 import { software } from './core/gpu.mjs';
 import { steadySize } from './core/screen.mjs';
 import { loading } from './ui/loading.mjs';
+import { breathe, within } from './core/steps.mjs';
 import { createOath } from './core/oath.mjs';
 import { dressSky } from './core/look.mjs';
 import { createSkyTrim } from './core/sky-trim.mjs';
 import { createOnePass } from './core/one-pass.mjs';
 import { createOathUi } from './ui/oath.mjs';
+import { createAsk } from './ui/ask.mjs';
+import { createMouseLook } from './ui/mouse-look.mjs';
+import { createTalk } from './ui/talk.mjs';
+import { createBox } from './ui/box.mjs';
+import { createStory } from './quest/main.mjs';
 import { keepScroll, easySlide } from './ui/menu.mjs';
 import { createTitle } from './ui/title.mjs';
 import { createAtlas } from './ui/atlas.mjs';
@@ -169,8 +175,13 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
   const world = {
     yielded: new Set(), skipped: new Set(), shades: new Set(), lit: new Set(), cleared: false, gate: false, oath: createOath(),
     told: new Set(),
+    seen: new Set(), // 主線裡只演一次的幾幕
   };
   const ctx = {
+    // 主線：進度（quest/main.mjs）與對話框。檢查用的入口（?dev=1）不寫玩家的存檔
+    story: createStory({ memory: dev }),
+    talk: createTalk({ t }),
+    box: createBox({ t }),
     tr,
     THREE,
     renderer,
@@ -191,7 +202,11 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
     touch,
     sharp,
     spawn: undefined,
-    why: params.has('why') ? createWhy(renderer.getContext()) : null,
+    // 掉格的原因：網址加 ?why=1 才記，平常沒有負擔。從別的機器連進來的試玩連結一律記，玩的人只會重新整理分頁，不會改網址
+    why:
+      params.has('why') || (HERE === '試玩連結' && !/^(localhost|127\.)/.test(location.hostname))
+        ? createWhy(renderer.getContext())
+        : null,
   };
   let zone = null,
     id = null,
@@ -219,7 +234,8 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
   };
   // 這張地圖要用的檔：程式、貼圖，還有誰就等誰的模型（先有模型，建好場景才穿得上去）
   const supplies = next => Promise.all([load(next), cast('player', ...(next === 'court' ? ['ally', 'ally2'] : []))]);
-  async function goto(next, spawn) {
+  // room：第一次開城時 LINK START 正在上面播，一格只能做一點點（core/steps.mjs）。換地圖時畫面是黑的，一口氣做完
+  async function goto(next, spawn, room = null) {
     const [createZone] = await supplies(next),
       bones = new Set();
     zone?.root.traverse(o => {
@@ -243,7 +259,7 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
     lens();
     veil.down = 0;
     renderer.renderLists.dispose();
-    zone = createZone(ctx);
+    zone = room ? await breathe(within(createZone, ctx), room) : createZone(ctx);
     onePass.fresh();
     zone.start();
     cue = zone.cue ?? null;
@@ -257,7 +273,8 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
       });
       arc = createSkillFx({ scene: zone.root, camera, CFG, phone: !!touch, calm: () => flash.calm || !!zone?.reading });
     }
-    zone.warm?.();
+    if (room && zone.warmBit) await breathe(zone.warmBit(), room);
+    else zone.warm?.();
   }
   // 庭院裡玩家的劍光：在區域更新之後，讀玩家的狀態畫
   function courtArc(dt) {
@@ -339,8 +356,7 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
   ctx.travel = travel;
   await quiet;
   loading.step('build');
-  await sleep(34); // 讓進度先畫出來，接下來搭場景會佔住一兩秒
-  await goto(first, params.get('spawn') || undefined);
+  await goto(first, params.get('spawn') || undefined, login.room);
   loading.step('light');
   if (sky) await sky.precompile().catch(() => {});
   loading.done();
@@ -400,7 +416,6 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
   const vows = createOathUi({
     t,
     world,
-    near: () => zone?.vow?.near && !busy,
     act: id => !!zone?.on && !!zone.vow?.swear(id),
     onOpen: () => zone?.pause(),
     onClose: () => {
@@ -409,6 +424,11 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
       renderer.domElement.focus?.();
     },
   });
+  ctx.vows = vows;
+  const asker = createAsk({ t });
+  // 站在誰、站在什麼旁邊
+  const beside = () =>
+    !zone?.on || busy || zone.folk?.busy ? '' : (zone.folk?.near?.text ?? (zone.vow?.near ? 'oath.ask' : ''));
   const title = createTitle({
     zone: () => zone,
     gate: () => world.gate,
@@ -471,7 +491,14 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
     zone: () => zone,
     id: () => id,
     journey,
-    free: () => !busy && !menuOpen(),
+    free: () => !busy && !menuOpen() && !zone?.folk?.busy,
+    story: ctx.story,
+    // 主線從頭再走一次：誓約也還沒立
+    replay: () => {
+      ctx.story.replay();
+      Object.assign(world.oath, createOath());
+      world.seen.clear();
+    },
     go: stop => {
       const no = journey.request(stop);
       if (no) return no;
@@ -582,11 +609,30 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
     },
   });
   const cueItems = () => (id === 'court' ? zone : null); // 只有庭院能用藥水與結晶
-  const turn = { ArrowLeft: 1, ArrowRight: -1 },
+  // 方向鍵：左右轉、抬頭低頭。[左右, 上下]
+  const turn = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] },
     held = new Set(),
-    look = () => zone?.input.look?.([...held].reduce((a, k) => a + turn[k], 0));
+    look = () => {
+      const sum = i => [...held].reduce((a, k) => a + turn[k][i], 0);
+      zone?.input.look?.(sum(0));
+      zone?.input.lift?.(sum(1));
+    };
+  // 按住右鍵拖曳轉視角；鎖定對手時右鍵是格擋
+  createMouseLook({
+    canvas: renderer.domElement,
+    can: () => !!zone?.on && !busy && !menuOpen() && !zone.folk?.busy && !!zone.input.drag,
+    // close：旁邊有不鎖定鏡頭的對手（黑鋼騎士人偶），右鍵也要能格擋
+    fight: () => id === 'court' || !!zone?.locked || !!zone?.close,
+    drag: (x, y) => zone?.input.drag?.(x, y),
+    guard: () => zone?.input.press('guard'),
+  });
   addEventListener('keydown', e => {
-    if (!zone?.on || menuOpen() || busy) return;
+    // 說話的時候，這些鍵都不作用（對話框自己收按鍵）
+    if (!zone?.on || menuOpen() || busy || zone.folk?.busy) return;
+    if (e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && zone.folk?.near) {
+      e.preventDefault();
+      return zone.folk.talk();
+    }
     if (e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && zone.vow?.near) {
       e.preventDefault();
       return vows.show();
@@ -657,14 +703,14 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
   // 可以開始玩了。其他地圖的檔案與隊友的模型在背後慢慢抓（檢查用 title 這個記號分辨前後）
   performance.mark('title');
   // 登入播完才輪到標題畫面：掀開背景，把焦點交給主按鈕，城裡的音樂也從這裡開始
-  login.sfx = (name, o) => sound.sfx(name, o);
   const linked = login.on;
   login.done.then(() => {
     title.ready();
     if (linked) wake();
   });
   band.load();
-  warmUp().then(() => cast('ally', 'ally2'));
+  // 隊友的模型拆開來要佔住主程式一下：等登入播完、標題也出現了再做
+  Promise.all([warmUp(), login.done.then(() => sleep(1500))]).then(() => cast('ally', 'ally2'));
 
   /* ---------- 主迴圈 ---------- */
   let parts = {},
@@ -689,6 +735,7 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
       if (id === 'court' && zone.game.over === 'win') world.cleared = true;
     }
     vows.update(i18n.lang);
+    asker.update(beside(), i18n.lang);
     if (zone) trip(dt);
     atlas.update(dt, i18n.lang);
     if (current.player?.scar) current.player.scar.visible = world.oath.broken;
@@ -712,7 +759,7 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
     trim.update();
     renderer.render(scene, camera);
     zone?.painted?.(renderer);
-    if (ctx.live) ctx.why?.sent(zone.stage, tardy);
+    if (ctx.live) ctx.why?.sent(zone.stage, tardy, performance.now() - came);
     ctx.lap('render');
   }
   const playing = () => !!zone?.on && !zone.game.over && !menuOpen() && !document.hidden && !busy,
@@ -724,8 +771,12 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
     manual = false,
     cost = 0,
     tardy = 0,
+    came = 0,
     live = false;
+  // 前面還有三格沒畫完，這一格先不畫（core/pace.mjs）。只有電腦：手機不會排
+  const queue = touch ? null : createQueue(renderer.getContext());
   renderer.setAnimationLoop(now => {
+    if (!manual && queue?.full()) return;
     timer.update(now);
     const raw = (now - lastT) / 1000;
     lastT = now;
@@ -743,14 +794,18 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
     if (manual) return;
     ctx.live = live && playing();
     // 該畫這一格的時候，晚了幾毫秒才輪到（core/why.mjs）
+    came = now;
     tardy = performance.now() - now;
     if (ctx.live && raw < 0.5) {
       dynres.sample(now, raw * 1000);
-      if (raw > 0.025) zone.slow?.(raw * 1000, cost, parts);
+      ctx.why?.frame(raw * 1000);
+      // 超過 29 毫秒才是真的掉一格；25.0 是手機螢幕每秒 120 次時的晚半拍，另外數（core/why.mjs）
+      if (raw > 0.029) zone.slow?.(raw * 1000, cost, parts);
     } else dynres.reset(now);
     const began = performance.now();
     frame(Math.min(Math.max(timer.getDelta(), 0), 0.05), raw);
     cost = performance.now() - began;
+    queue?.sent();
     live = playing();
   });
   const away = () => {
@@ -768,6 +823,8 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
   /* ---------- 檢查用入口 ---------- */
   window.__demo = { renderer, scene, camera, setView: v => zone?.setView(v) };
   const api = {
+    // 檢查自己擺鏡頭時，畫之前要叫一次，不然天空的地平線還停在遊戲的鏡頭（core/sky-trim.mjs）
+    aim: () => trim.update(),
     get g() {
       return zone?.game;
     },
@@ -793,8 +850,17 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
       return !!zone?.on && id !== 'court';
     },
     get atVow() {
-      return !!zone?.vow?.near && !busy;
+      return beside() === 'oath.ask';
     },
+    get atFolk() {
+      return !!beside() && !this.atVow;
+    },
+    // 手機按鍵上寫什麼：交談、換燈
+    get prompt() {
+      const k = beside();
+      return k ? t(k) : '';
+    },
+    talk: () => zone?.folk?.talk(),
     // 站在廣場的聖誕樹旁邊，可以再放一次煙火
     get atTree() {
       return !!zone?.xmas?.near && !busy;
@@ -830,6 +896,7 @@ export async function main({ touch = null, login = { on: false, done: Promise.re
         zones: Object.keys(ZONES),
         atlas,
         journey,
+        story: ctx.story,
         summary: () => summary(zone.game),
         force: m => zone.dev.force(m),
         setHp: (who, h) => zone.dev.setHp(who, h),

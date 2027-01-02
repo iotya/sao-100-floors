@@ -24,6 +24,23 @@ test('nothing fetches models/disc or textures/disc around the shared loader', ()
   for (const f of js) for (const line of text(f).split('\n')) if (/(models|textures)\/disc\//.test(line) && /fetch\(|loadAsync\(`/.test(line)) assert.fail(`${f}: ${line.trim().slice(0, 120)}`);
 });
 
+test('core models, terrain, map and characters are registered and never fetched directly', () => {
+  const core = ['models/characters/ivo.glb', 'models/characters/nerys.glb', 'models/scene/gorge_height.bin', 'models/scene/walk_mask.bin', 'models/scene/brinehold_town_kit.glb',
+    'textures/ground_lo_a.webp', 'textures/ground_lo_n.webp', 'textures/fishing_shore.webp', ...['height.bin', 'control.bin', 'people.bin', 'map.webp', 'map_core.webp'].map((f) => `disc/data/${f}`)];
+  const layout = Object.values(JSON.parse(text('./scene_layout.json')).assets).map((a) => a.assetPath.replace('docs/demos/floor-015/', ''));
+  for (const f of [...core, ...layout]) assert.ok(files[f], `not in asset-manifest.json: ${f}`);
+  const pbr = [...text('./world-assets.js').matchAll(/loadFloor15Pbr\('([^']+)'/g)].map((m) => `assets/textures/pbr/${m[1]}`);
+  assert.equal(new Set(pbr).size, 12);
+  for (const f of [...pbr, 'assets/textures/floor15_fjord_sky.hdr']) assert.ok(files[f], `not in asset-manifest.json: ${f}`);
+  assert.doesNotMatch(text('./world-assets.js'), /\.load\(`\$\{F15_PBR_BASE\}/);
+  assert.doesNotMatch(text('./world-engine.js'), /\.load\(\s*f15HdriUrl/);
+  for (const f of ['world-gorge.js', 'world-ground.js']) assert.doesNotMatch(text(`./${f}`), /\bfetch\(/, f);
+  assert.match(text('./world-assets.js'), /_f15MeshoptLoader = new Floor15ModelLoader\(\)/);
+  // The rebuilt Boss (2026-12-31) has its own loader; it too must go through the pinned asset reader
+  assert.doesNotMatch(text('./crassus/load.js'), /\bfetch\(/);
+  assert.match(text('./crassus/load.js'), /loadFloor15Model|getFloor15ModelLoader/);
+});
+
 test('files come from the asset host at the pinned commit, and leaving stops unfinished ones', async (t) => {
   const data = new Uint8Array(32).fill(7), file = 'textures/disc/leaf0.webp', asked = [];
   const manifest = { schema_version: 1, prefix: 'floor-015/', files: Object.fromEntries([file, 'models/disc/core_0.glb'].map((f) => [f, { revision: 'b'.repeat(40), bytes: 32, sha256: createHash('sha256').update(data).digest('hex'), license: 'x', author: 'x' }])) };

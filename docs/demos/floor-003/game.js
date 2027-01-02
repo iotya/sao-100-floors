@@ -19,6 +19,7 @@ import { NEST, PASS, LIFT, buildNest, buildPass, createRegion } from './places.j
 import { createQueen, createTreent } from './foes.js?v=2';
 import { tr, applyDom, localize } from './i18n.js?v=5';
 import { createMenu, settingsPanel, syncSettings, paintVolume, symbol } from '../../shared/aincrad-ui/menu.js?v=1'; // 共用系統選單
+import { createUiSkin } from '../../shared/ui-skin/skin.js?v=1'; // S54：選單的兩款外觀
 import { lessons, readSlot, mountBar, highlight, slotSummary, bindEditor } from '../floor-001/palette.js?v=2'; // 與第一層共用技能快捷欄（同一組欄位與改鍵）
 import { chime } from '../floor-001/controls.js?v=2'; // 第一層選單音
 import { watchOrientation } from '../../shared/phone/orient.js?v=1'; // S41 手機轉向、防連點放大、靜音鍵與背景暫停
@@ -438,7 +439,7 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
   $('f-import').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const s = JSON.parse(await f.text()); if (!validSave(s)) throw new Error('schema'); await dbPut('saves', s, SAVE_KEY); togglePause(false); applySave(s); prompt(T('p.imported', { n: RANK[s.demo_f003?.stage || 1] || 1 })); } catch { prompt(T('p.importBad')); } e.target.value = ''; });
   on('b-revive', () => { $('death').classList.remove('on'); respawnAtGate(); });
   on('b-newgame', async () => { await dbDelete('saves', SAVE_KEY); location.reload(); });
-  function refreshDom() { applyDom(settings.lang); sharedText(); HUD.bossHp = undefined; town?.relang(); HUD.sw = undefined; updateBossBars(); $('b-mute').textContent = T(prefs.muted ? 'btn.soundOff' : 'btn.soundOn'); $('b-mute').dataset.off = !!prefs.muted; $('b-pause').dataset.t = T('btn.pause'); $('b-view').dataset.v = G.view; for (const id of ['b-pause', 'b-mute', 'b-view', 'b-lang']) $(id).title = id === 'b-view' ? T(G.view === 'fp' ? 'btn.toTp' : 'btn.toFp') : $(id).textContent; $('b-view').textContent = T(G.view === 'fp' ? 'btn.toTp' : 'btn.toFp'); renderWeaponHud(); renderObjective(); if (loadedSave && $('b-continue').style.display !== 'none') $('b-continue').textContent = T('intro.continue', { n: RANK[loadedSave.demo_f003?.stage || 1] || 1 }); }
+  function refreshDom() { applyDom(settings.lang); skin.setLang(settings.lang); sharedText(); HUD.bossHp = undefined; town?.relang(); HUD.sw = undefined; updateBossBars(); $('b-mute').textContent = T(prefs.muted ? 'btn.soundOff' : 'btn.soundOn'); $('b-mute').dataset.off = !!prefs.muted; $('b-pause').dataset.t = T('btn.pause'); $('b-view').dataset.v = G.view; for (const id of ['b-pause', 'b-mute', 'b-view', 'b-lang']) $(id).title = id === 'b-view' ? T(G.view === 'fp' ? 'btn.toTp' : 'btn.toFp') : $(id).textContent; $('b-view').textContent = T(G.view === 'fp' ? 'btn.toTp' : 'btn.toFp'); renderWeaponHud(); renderObjective(); if (loadedSave && $('b-continue').style.display !== 'none') $('b-continue').textContent = T('intro.continue', { n: RANK[loadedSave.demo_f003?.stage || 1] || 1 }); }
   // ---- 系統選單：共用 docs/shared/aincrad-ui，頁面版型、分頁名稱、快捷鍵與選單音沿用第一層（floor-001/town-ui.js）
   const sheet = $('window');
   const TABS = { profile: ['角色', 'STATUS'], storage: ['裝備', 'EQUIPMENT'], skills: ['技能', 'SKILLS'], journal: ['日誌', 'JOURNAL'], map: ['地圖', 'MAP'], settings: ['設定', 'SYSTEM'] };
@@ -447,6 +448,7 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
   const GEAR = { sword: ['新手單手直劍', 'STRAIGHT SWORD'], rapier: ['精鋼細劍', 'TEMPERED RAPIER'], curved: ['單手曲刀', 'CURVED SABRE'] };
   const MENU_KEYS = { KeyI: 'storage', KeyK: 'skills', KeyJ: 'journal' }; // 第一層：M 選單、I 裝備、K 技能、J 日誌
   const menu = createMenu(sheet, TABS, '03'); let menuPage = null, lastTab = 'profile', skillPick = 0; const stack = [];
+  const skin = createUiSkin({ accent: '#f7a51c', lang: settings.lang, lean: false, onChange: () => { if (sheet.open) menuChime('select'); } }); // 預設白色，設定頁可換；技能頁有下拉選單，面板不側傾
   const esc = (v) => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICON = { next: 'm9 5 7 7-7 7', check: 'M4 12l5 5L20 6', close: 'M6 6l12 12M18 6 6 18', tower: 'M3 20h18M5 16h14L16 6H8zM12 2v4M4 11h16M9 20v-4m6 4v-4' };
   const icon = (k) => ICON[k] ? `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${ICON[k]}"/></svg>` : symbol(k);
@@ -475,7 +477,7 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
           ${rowB('storage', bi(GEAR[wk][0], T(W().nameKey)), bi('目前裝備', 'Equipped'))}${rowB('skills', bi('技能快捷欄', 'Skill slots'), `<span class="slots">${slotSummary()}</span>`, 'skills')}${rowB('journal', bi('攻略記錄', 'Quest log'), G.objSpec ? T(G.objSpec.stageKey) : '')}`;
       case 'storage': return caption(bi('隨身物品　/　3', 'WEAPONS　/　3')) + Object.entries(GEAR).map(([k, [name, en]], i) => rowB('equip-' + i, bi(name, T(WEAPONS[i].nameKey)), (wk === k ? bi('已裝備　', 'Equipped　') : '') + (town.enh(i) ? '+' + town.enh(i) + '　' : '') + bi(en + '　·　', '') + T(WEAPONS[i].skillKey), wk === k ? 'check' : 'next', wk === k)).join('')
           + caption(bi('結晶　/　CRYSTALS', 'CRYSTALS')) + `<p>${T('hud.heal')} ×${P.heals}　·　${T('hud.anti')} ×${P.antidotes}　·　${bi('回復藥水', 'Healing potion')} ×${P.potions}　·　Col ${P.col}</p>` + town.itemsHtml() + `<p>${bi('選擇武器即換裝，裝備會保留到下一次換裝。', 'Pick a weapon to equip it. It stays equipped until you change it.')}</p>`;
-      case 'skills': return caption(bi('技能快捷欄　/　與第一層共用', 'SKILL SLOTS　/　shared with Floor 1')) + lessons.map(([en, zh, , ms, tempo, color], i) => `<button type="button" class="row" data-action="lesson-${i}" ${i === skillPick ? 'aria-current="true"' : ''} style="border-left-color:${color}"><span><b style="color:${color}">◆</b> ${bi(zh, en)}<small>${bi(`${en}　·　${tempo}　·　`, '')}${(ms / 1000).toFixed(2)} s</small></span>${icon('next')}</button>`).join('')
+      case 'skills': return caption(bi('技能快捷欄　/　與第一層共用', 'SKILL SLOTS　/　shared with Floor 1')) + lessons.map(([en, zh, , ms, tempo, color], i) => `<button type="button" class="row" data-action="lesson-${i}" ${i === skillPick ? 'aria-current="true"' : ''} style="border-left-color:${color}"><span><b style="color:${color};text-shadow:0 0 1px #253241">◆</b> ${bi(zh, en)}<small>${bi(`${en}　·　${tempo}　·　`, '')}${(ms / 1000).toFixed(2)} s</small></span>${icon('next')}</button>`).join('')
           + `<div id="binding"></div><div id="slot-editor"></div><p id="assignment" role="status"></p>` + caption(bi('武器劍技　/　E', 'WEAPON SKILL　/　E')) + WEAPONS.map(w => `<p style="margin:4px 0"><b style="color:${w.css};text-shadow:0 0 1px #253241">◆</b> <b>${esc(T(w.skillKey))}</b>　${esc(T(w.nameKey))}</p>`).join('');
       case 'journal': { const o = G.objSpec, vars = o?.vars ? Object.fromEntries(Object.entries(o.vars).map(([k, v]) => [k, typeof v === 'string' && /^[a-z0-9]+\.[a-z0-9.]+$/i.test(v) ? T(v) : v])) : null;
         return `${caption(bi('第三層攻略　/　STAGE ', 'FLOOR 3　/　STAGE ') + (RANK[G.stage] || 1))}<h3>${o ? esc(T(o.stageKey)) : ''}</h3><p>${o ? T(o.key, vars) : ''}</p>${town.questHtml()}${caption(bi('攻略手冊　/　GUIDE', 'GUIDE'))}
@@ -488,7 +490,7 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
           + rowB('noop', bi('女王蜘蛛巢穴', "Queen spider's nest"), town.data.nest.cleared ? bi('已攻略', 'Cleared') : town.data.nest.known ? bi('位置已標在小地圖上', 'Marked on the minimap') : bi('每天換地方，問斥候', 'It moves every day; ask the scout'), town.data.nest.cleared ? 'check' : town.data.nest.known ? 'next' : 'seal')
           + rowB('noop', bi('北部隘口', 'Northern pass'), town.data.treent ? bi('怠惰樹人已倒下', 'The Indolent Treent has fallen') : G.stage === 4 ? bi('野外 Boss 擋在窄口', 'A field boss blocks the gap') : bi('需先完成前兩段', 'Finish the first two stages'), town.data.treent ? 'check' : G.stage === 4 ? 'next' : 'seal')
           + rowB('noop', bi('枯根之廳', 'Hall of Withered Roots'), G.bossDefeated ? bi('已攻略', 'Cleared') : RANK[G.stage] >= 3 ? bi('守層 Boss', 'Floor boss') : bi('需先完成前面的關卡', 'Finish the earlier stages'), G.bossDefeated ? 'check' : RANK[G.stage] >= 3 ? 'tower' : 'seal', zone === 'hall');
-      case 'settings': return settingsPanel(prefs) + rowB('lang', T('btn.lang') === 'EN' ? 'English' : '中文', 'LANGUAGE') + rowB('view', T(G.view === 'fp' ? 'btn.toTp' : 'btn.toFp'), 'V') + rowB('fps', bi('顯示 FPS', 'Show FPS'), `${prefs.fps ? bi('開', 'On') : bi('關', 'Off')}　·　${bi('在畫面左側顯示幀率，方便回報手機順不順', 'Frame rate on the left of the screen, for reporting how your phone runs')}`, prefs.fps ? 'check' : 'next')
+      case 'settings': return skin.control() + settingsPanel(prefs) + rowB('lang', T('btn.lang') === 'EN' ? 'English' : '中文', 'LANGUAGE') + rowB('view', T(G.view === 'fp' ? 'btn.toTp' : 'btn.toFp'), 'V') + rowB('fps', bi('顯示 FPS', 'Show FPS'), `${prefs.fps ? bi('開', 'On') : bi('關', 'Off')}　·　${bi('在畫面左側顯示幀率，方便回報手機順不順', 'Frame rate on the left of the screen, for reporting how your phone runs')}`, prefs.fps ? 'check' : 'next')
           + rowB('roam', bi('自由漫遊', 'Free roam'), bi('不接任務，直接逛樹城、森林與隘口；不寫入進度', 'Skip the quests and look around the tree city, the forest and the pass; nothing is saved'), 'map') + `<a class="row" href="https://github.com/waterdolphinkiller/sao-100-floors/tree/main/floors/floor-003" target="_blank" rel="noopener"><span>${bi('第 3 層規格', 'Floor 3 spec')}<small>GitHub ↗</small></span></a>`;
       case 'tools': { const i = renderer.info; return `${caption(bi('RENDER　/　效能', 'RENDER'))}<p>${bi('畫質', 'Quality')} ${tierName}${lean && tierName === 'performance' ? ` ${stepNow + 1} / ${STEPS.length}` : ''}　·　${canvas.width}×${canvas.height}　·　FPS ${G.fpsShow || '—'}${beat.cap ? bi('（裝置鎖在 30）', ' (device capped at 30)') : ''}　·　Draw Calls ${G.calls || '—'}　·　${bi('三角面', 'Triangles')} ${(G.tris || 0).toLocaleString()}　·　${bi('幾何', 'Geometries')} ${i.memory.geometries}　·　${bi('貼圖', 'Textures')} ${i.memory.textures}</p>`
           + rowB('stage-2', bi('直接前往第二段', 'Jump to stage 2'), bi('兩名騎士', 'Two Knights'), 'next') + rowB('stage-4', bi('直接前往第三段', 'Jump to stage 3'), bi('山間隘口', 'The Mountain Pass'), 'next') + rowB('nest-test', bi('女王蜘蛛巢穴', "Queen spider's nest"), bi('測試用：直接進洞', 'For testing: go straight in'), 'next') + rowB('stage-3', bi('守層挑戰', 'Floor boss'), bi('直接前往枯根之廳', 'Go straight to the Hall of Withered Roots'), 'tower'); }
@@ -1064,7 +1066,8 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
     let tx, tz;
     if (foe) {
       const small = foe !== main, tank = foe.targetWho === 'ally', want = small ? foe.r + 0.9 : tank ? foe.r + 1.6 : foe.r + 3.2;
-      const ang = small ? Math.atan2(A.pos.x - foe.pos.x, A.pos.z - foe.pos.z) : Math.atan2(P.pos.x - foe.pos.x, P.pos.z - foe.pos.z) + (tank ? 0 : 1.2);
+      const at = Math.atan2(A.pos.x - foe.pos.x, A.pos.z - foe.pos.z), pa = Math.atan2(P.pos.x - foe.pos.x, P.pos.z - foe.pos.z), off = Math.sin(at - pa); if (!A.side || Math.abs(off) > 0.5) A.side = off < 0 ? -1 : 1;
+      const ang = small ? at : pa + A.side * (tank ? 0.85 : 1.2); // 夥伴站在玩家側邊，擋刀時也不會用背影蓋住第一人稱畫面
       tx = foe.pos.x + Math.sin(ang) * want; tz = foe.pos.z + Math.cos(ang) * want;
       if (A.atkT <= 0 && A.pos.distanceTo(foe.pos) < foe.r + 4) { A.atkT = 0.9; A.swing = 0.35; damageEnemy(foe, 34 + Math.random() * 16, false, 'ally'); }
     } else { tx = P.pos.x - Math.sin(P.yaw) * 2.5 + 1.5; tz = P.pos.z - Math.cos(P.yaw) * 2.5; }
@@ -1072,6 +1075,7 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
     A.speed = 0;
     if (A.dashT > 0) { A.dashT -= dt; A.ghostT -= dt; if (A.ghostT <= 0 && A.ghostN < 3) { A.ghostT = 0.09; A.ghostN++; try { FX.ghost(ART.bakePose(A.h.body)); } catch { } } if (d > 0.4) { const s = Math.min(d, 24 * dt); A.pos.x += dx / d * s; A.pos.z += dz / d * s; A.speed = 9; } }
     else if (d > 0.6) { A.speed = Math.min(d * 2.5, 7.5); A.pos.x += dx / d * A.speed * dt; A.pos.z += dz / d * A.speed * dt; }
+    { const sx = A.pos.x - P.pos.x, sz = A.pos.z - P.pos.z, sd = Math.hypot(sx, sz); if (sd < 1.8 && !P.dead) { const v = angDiff(sd > 0.05 ? Math.atan2(sx, sz) : P.yaw + 1.6, P.yaw), a = P.yaw + (v < 0 ? -1 : 1) * Math.max(1.4, Math.abs(v)), k = Math.min(1.8 - sd + 0.2, 7 * dt); A.pos.x += Math.sin(a) * k; A.pos.z += Math.cos(a) * k; } } // 靠太近時往側邊讓開
     if (zone !== 'forest') { const q = walkable(A.pos.x, A.pos.z); A.pos.x = q[0]; A.pos.z = q[1]; }
     A.h.g.rotation.y = foe ? Math.atan2(foe.pos.x - A.pos.x, foe.pos.z - A.pos.z) : Math.atan2(dx, dz);
     ART.animateHumanoid(A.h, A.speed, G.now + 1.3, A.swing > 0 ? 1 - A.swing / 0.35 : 0, 2);
@@ -1155,12 +1159,12 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
   let strayAt = -99; const warnStray = () => { if (G.now - strayAt < 6) return; strayAt = G.now; prompt(T('p.stray'), 3.2); };
   function collide(nx, nz, r = 0.45) {
     if (P.deck) { const D = P.deck, dx = nx - D.x, dz = nz - D.z, a = clamp(Math.atan2(dz, dx), D.a0, D.a1), d = clamp(Math.hypot(dx, dz), D.r0 + 0.1, D.r1 - 0.1); return [D.x + Math.cos(a) * d, D.z + Math.sin(a) * d]; } // 樹城頂層平台
-    if (ZN[zone]) { const q = walkable(nx, nz, r); if (boss && boss.alive && boss.pos.y < 1.5) { const bx = q[0] - boss.pos.x, bz = q[1] - boss.pos.z, bd = Math.hypot(bx, bz), min = boss.r + r; if (bd < min && bd > 1e-3) return walkable(boss.pos.x + bx / bd * min, boss.pos.z + bz / bd * min, r); } return q; }
+    if (ZN[zone]) { const q = walkable(nx, nz, r); if (boss && boss.alive && boss.pos.y < 1.5) { const bx = q[0] - boss.pos.x, bz = q[1] - boss.pos.z, bd = Math.hypot(bx, bz), min = boss.r + r; if (bd < min && bd > min - 0.5) return walkable(boss.pos.x + bx / bd * min, boss.pos.z + bz / bd * min, r); } return q; }
     if (hall.visible) {
       const ox = nx - HALL.x, oz = nz - HALL.z, od = Math.hypot(ox, oz), lim = CFG.boss.arena - 0.8;
       if (od > lim) { nx = HALL.x + ox / od * lim; nz = HALL.z + oz / od * lim; }
       const px = nx - HALL.x, pz = nz - (HALL.z - 14), pd = Math.hypot(px, pz); if (pd < 2.6) { nx = HALL.x + px / pd * 2.6; nz = HALL.z - 14 + pz / pd * 2.6; }
-      if (boss && boss.alive) { const bx = nx - boss.pos.x, bz = nz - boss.pos.z, bd = Math.hypot(bx, bz), min = boss.r + r; if (bd < min && bd > 1e-3) { nx = boss.pos.x + bx / bd * min; nz = boss.pos.z + bz / bd * min; } }
+      if (boss && boss.alive) { const bx = nx - boss.pos.x, bz = nz - boss.pos.z, bd = Math.hypot(bx, bz), min = boss.r + r; if (bd < min && bd > min - 0.5) { nx = boss.pos.x + bx / bd * min; nz = boss.pos.z + bz / bd * min; } }
       return [nx, nz];
     }
     const cx = Math.floor(nx / CELL), cz = Math.floor(nz / CELL);
@@ -1169,6 +1173,14 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
     const mid = nz < -20 ? 0 : pathX(nz), off = nx - mid; // 樹城與小徑以外約 130 m 就沒有內容了：霧會擋住去路，提醒往回走
     if (Math.abs(off) > 130) { if (nx !== P.pos.x || nz !== P.pos.z) warnStray(); nx = mid + Math.sign(off) * 130; }
     return [nx, clamp(nz, -140, 396)];
+  }
+  // Boss 的身體會把人推開（#213 的同類問題）：跳躍落地或走近時，玩家不會留在模型裡，鎖敵鏡頭也不會鑽進去
+  function shove(dt) {
+    const B = boss; if (!B || !B.alive || B.pos.y > 1.5 || P.dead || P.ride || P.deck) return;
+    const dx = P.pos.x - B.pos.x, dz = P.pos.z - B.pos.z, d = Math.hypot(dx, dz), over = B.r + 0.45 - d; if (over < 0.02) return;
+    const a = d > 0.05 ? Math.atan2(dx, dz) : P.yaw + Math.PI, k = Math.min(over, 14 * dt);
+    [P.pos.x, P.pos.z] = collide(P.pos.x + Math.sin(a) * k, P.pos.z + Math.cos(a) * k);
+    const left = B.r + 0.45 - Math.hypot(P.pos.x - B.pos.x, P.pos.z - B.pos.z); if (left > over - k * 0.4 && B.act?.kind !== 'leap') { const m = Math.min(left, 5 * dt); B.pos.x -= Math.sin(a) * m; B.pos.z -= Math.cos(a) * m; } // 背後是牆推不動，換 Boss 退開
   }
   function moveVector() {
     let fx = 0, fz = 0;
@@ -1420,7 +1432,7 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
         for (const e of enemies) { if (!e.alive) continue; e.flash = Math.max(0, (e.flash || 0) - dt); if (e.pois > 0) { e.pois -= dt; e.poisT -= dt; if (e.poisT <= 0) { e.poisT = 0.8; const d = Math.min(e.hp - 1, W().light * 0.22); if (d > 0) { e.hp -= d; dmgNumber(e.pos.clone().setY(e.big ? (e.hitY || 5) - 0.4 : 0), `${Math.round(d)}`, '#b7e36a'); if (e.big) updateBossBars(); } } }
           if (e.kind === 'spider') updateSpider(e, dt); else if (e.kind === 'knight') updateKnightFoe(e, dt); else if (e.update) e.update(dt); else updateBoss(dt); }
         for (let i = enemies.length - 1; i >= 0; i--) if (!enemies[i].alive) enemies.splice(i, 1);
-        updateAlly(dt); updateTels(dt); updateFlats(dt); stageLogic(dt); town.update(dt);
+        shove(dt); updateAlly(dt); updateTels(dt); updateFlats(dt); stageLogic(dt); town.update(dt);
         G.hurtFlash = Math.max(0, G.hurtFlash - dt * 2);
       }
     } else if (G.ended) G.now += dt;
@@ -1456,7 +1468,7 @@ export function startGame({ playerId = 'GUEST', autostart = null, quality = null
   window.__floor003game = { creatures: () => G.creatures, showLoadout: () => showLoadout(), colliders: () => [...grid.values()].flat(), camera,  renderer, G, P, setWeapon, toggleView, WPN, get boss() { return boss; }, enemies, beginStage, chooseFaction, placePlayer, snapshot, buildSave, applySave, town, zone: () => zone, zones: ZN, enterZone, enterNest, leaveNest, testNest, refreshObjective, showBossHud, inCombat, dangers: () => tels.map(t => ({ ...t, hit: inTel(t, P.pos.x, P.pos.z) })), info: () => ({ calls: G.calls, tris: G.tris }), tier: () => tierName, FX, BFX, die, look: { step: applyStep, get now() { return stepNow; }, get phone() { return phone; }, FW, LOOK, rig, cast, FIELD, textures: FL.textureStatus, dynres, beat, telegraph, covers: inTel } };
   (async () => {
     loadedSave = await dbGet('saves', SAVE_KEY);
-    town.start(); if (autostart) { const n = RANK[Number(autostart)] ? Number(autostart) : 1; if (n >= 2) G.faction = 'dark'; if (n === 3) town.data.treent = town.data.passOpen = true; beginStage(n, n === 1); if (n === 2) placePlayer(CLEARING.x + 2, CLEARING.z - 20, 0); return; }
+    town.start(); if (autostart) { const n = RANK[Number(autostart)] ? Number(autostart) : 1; if (n >= 2) G.faction = 'dark'; if (n === 3 || n === 5) town.data.treent = town.data.passOpen = true; beginStage(n, n === 1); if (n === 2) placePlayer(CLEARING.x + 2, CLEARING.z - 20, 0); return; }
     const d = loadedSave?.demo_f003;
     if (validSave(loadedSave) && d && !d.ironman_dead && (!d.cleared || d.stage === 5) && ((d.stage || 1) > 1 || (d.bells_hung || 0) > 0 || d.town?.log?.includes('f003:'))) { $('b-continue').style.display = ''; $('b-continue').textContent = T('intro.continue', { n: RANK[d.stage] || 1 }); }
     $('intro').classList.add('on');
