@@ -1,11 +1,12 @@
 // 全層地圖與小地圖：底圖 data/map.webp 由高度場與分布圖烘焙，地點、玩家與任務標記在這裡疊上去。
-// ai_assisted: true · human_reviewed: true
+// ai_assisted: true · human_reviewed: false
 import { DISC_R, CORE_R } from './field.js';
+import { fileUrl, knownUrl } from './files.js';
 import { TYPE_COLOR, PLACE_TEXT, SCENE_PLACES } from './places.js';
 import { isEn, say, CORE_SHORT_EN, CORE_FAR_EN, LANDMARK_EN, OUTER_PLACE_NAMES_EN, OUTER_PLACE_NOTES_EN } from '../i18n-en.js';
 export const MAP_URL = new URL('./data/map.webp', import.meta.url).href;
 const W = 720, C = W / 2, K = (C - 14) / DISC_R, X = (v) => C + v * K;
-let img = null; const image = () => { if (!img) { img = new Image(); img.decoding = 'async'; img.src = MAP_URL; } return img.complete && img.naturalWidth ? img : null; };
+let img = null; const image = () => { if (!img) { img = new Image(); img.decoding = 'async'; fileUrl(MAP_URL).then((u) => { img.src = u; }, () => setTimeout(() => { img = null; }, 30000)); } return img.complete && img.naturalWidth ? img : null; };
 const CORE_URL = new URL('./data/map_core.webp', import.meta.url).href, CORE_HALF = 345;
 const CORE_MIN = 4.2; // 放大到這個倍率，才展開核心峽谷的二十處據點
 const MAX_K = 26;
@@ -105,8 +106,8 @@ export function discMapHtml(ctx) {
   const farLabel = (id) => (isEn() ? (CORE_FAR_EN[id] || CORE_FAR[id]) : CORE_FAR[id]);
   return `<div class="f15-map" id="f15-map"><div class="f15-map-view">
     <svg class="fjord-chart fjord-chart-disc f15-worldmap" viewBox="${viewBox()}" role="group" aria-label="${esc(say('第 15 層全圖，直徑 8.6 公里', 'Floor 15 full map, 8.6 km diameter'))}">
-      <image href="${MAP_URL}" x="14" y="14" width="${W - 28}" height="${W - 28}"/>
-      <image class="core" href="${CORE_URL}" x="${X(-CORE_HALF).toFixed(3)}" y="${X(-CORE_HALF).toFixed(3)}" width="${(CORE_HALF * 2 * K).toFixed(3)}" height="${(CORE_HALF * 2 * K).toFixed(3)}"/>
+      <image data-file="${MAP_URL}" href="${knownUrl(MAP_URL)}" x="14" y="14" width="${W - 28}" height="${W - 28}"/>
+      <image class="core" data-file="${CORE_URL}" href="${knownUrl(CORE_URL)}" x="${X(-CORE_HALF).toFixed(3)}" y="${X(-CORE_HALF).toFixed(3)}" width="${(CORE_HALF * 2 * K).toFixed(3)}" height="${(CORE_HALF * 2 * K).toFixed(3)}"/>
       <circle cx="${C}" cy="${C}" r="${C - 13}" fill="none" stroke="#d6a85a" stroke-width="2"/>
       <g class="far">${far.map((p) => pin({ p, dx: p.cx < -50 ? -8 : 8, dy: 4, an: p.cx < -50 ? 'end' : 'start', s: 12 }, farLabel(p.id), pick(p.lm))).join('')}</g>
       <g class="near">${layout('core', core, 12 / view.f).map((q) => pin(q, '', pick(q.p.lm))).join('')}</g>
@@ -121,6 +122,7 @@ export function discMapHtml(ctx) {
 /** 掛上縮放、拖曳與選取；地圖頁每次重建後呼叫一次 */
 export function bindMap(root, ctx) {
   if (!root) return; const svg = root.querySelector('svg'), info = root.querySelector('.f15-map-card'), bar = root.querySelector('.f15-map-scale');
+  for (const el of svg.querySelectorAll('image[data-file]')) if (!el.getAttribute('href')) fileUrl(el.dataset.file).then((u) => el.setAttribute('href', u), () => {}); // 底圖沒到也能看地名與傳送
   const paint = () => {
     clampView(); svg.setAttribute('viewBox', viewBox()); const near = view.k >= CORE_MIN; svg.classList.toggle('zoomed', near); svg.style.touchAction = view.k > 1.01 ? 'none' : 'pan-y';
     for (const g of svg.querySelectorAll('[data-x]')) g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${(view.f / view.k).toFixed(5)})`);
@@ -151,8 +153,11 @@ export function bindMap(root, ctx) {
   };
   new ResizeObserver(paint).observe(svg); paint();
   requestAnimationFrame(() => { if (svg.isConnected) paint(); });
-  document.fonts?.ready?.then?.(() => { if (svg.isConnected) paint(); });
+  document.fonts?.ready?.then?.(() => { _labelBBoxCache.clear(); if (svg.isConnected) paint(); });
 }
+
+/** Cached SVG text metrics keyed by `lang|fontSize|text` to avoid ~70 forced reflows per pan/zoom frame. */
+const _labelBBoxCache = new Map();
 
 /** 圖釘旁邊放不下時，往外找位置：八圈、每圈十六個方向 */
 const FAR_SPOTS = [18, 26, 36, 48, 60, 74, 90, 110].flatMap((d) => Array.from({ length: 16 }, (_, i) => {
@@ -210,11 +215,20 @@ function layoutLabels(svg, c, near) {
 
   pins.sort((a, b) => b.prio - a.prio);
 
-  // Measure actual rendered text box via SVG getBBox() / getComputedTextLength()
-  const placedItems = [];
+  // Batch-read uncached SVG text boxes BEFORE any DOM writes (eliminates read-write layout thrashing)
+  const langKey = isEn() ? 'en' : 'zh';
+  const toMeasure = [];
   for (const it of pins) {
-    it.g.classList.remove('lbl-hide');
-    let tw = 0, th = it.fs + 3.5, rise = it.fs * 0.88 + 1.5; // rise: from the baseline to the top, taller with the lock sign
+    const txt = it.tx.textContent || '';
+    const key = `${langKey}|${it.fs}|${txt}`;
+    it._mKey = key;
+    if (!_labelBBoxCache.has(key)) {
+      it.g.classList.remove('lbl-hide');
+      toMeasure.push(it);
+    }
+  }
+  for (const it of toMeasure) {
+    let tw = 0, th = it.fs + 3.5, rise = it.fs * 0.88 + 1.5;
     try {
       const bb = it.tx.getBBox();
       tw = bb.width || it.tx.getComputedTextLength();
@@ -226,8 +240,16 @@ function layoutLabels(svg, c, near) {
       const txt = it.tx.textContent || '';
       tw = txt.length * (isEn() ? it.fs * 0.62 : it.fs);
     }
-    const w = tw + 4; // include 3px stroke halo
-    const h = th;
+    _labelBBoxCache.set(it._mKey, { tw, th, rise });
+  }
+
+  // Compute label placements in pure JS, then apply DOM attributes in one pass
+  const placedItems = [];
+  for (const it of pins) {
+    const met = _labelBBoxCache.get(it._mKey);
+    const w = met.tw + 4; // include 3px stroke halo
+    const h = met.th;
+    const rise = met.rise;
     const s = it.fs;
     const candidates = [
       [8, s * 0.36, 'start'],
@@ -260,6 +282,7 @@ function layoutLabels(svg, c, near) {
     };
     const placed = seek(overlaps) || (it.prio >= 10 ? seek(coversMajor) : null);
     if (placed) {
+      it.g.classList.remove('lbl-hide');
       it.tx.setAttribute('x', placed[0].toFixed(1));
       it.tx.setAttribute('y', placed[1].toFixed(1));
       it.tx.setAttribute('text-anchor', placed[2]);
@@ -273,16 +296,16 @@ function layoutLabels(svg, c, near) {
     }
   }
 
-  // Final screen-space getBoundingClientRect() guard so zero visible labels ever overlap
-  // (the padding above normally settles this; only odd font metrics get here)
+  // Final screen-space getBoundingClientRect() guard: batch ALL reads first (1 layout), then hide overlaps
+  const measuredRects = placedItems.map((it) => it.tx.getBoundingClientRect());
   const rects = [];
   const hitsRect = (r) => rects.some((o) => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top);
-  for (const it of placedItems) {
-    let r = it.tx.getBoundingClientRect();
+  for (let i = 0; i < placedItems.length; i++) {
+    const r = measuredRects[i];
     if (!r.width || !r.height) continue;
     if (hitsRect(r)) {
-      it.g.classList.add('lbl-hide');
-      it.g.querySelector('.lead')?.setAttribute('d', '');
+      placedItems[i].g.classList.add('lbl-hide');
+      placedItems[i].g.querySelector('.lead')?.setAttribute('d', '');
       continue;
     }
     rects.push(r);

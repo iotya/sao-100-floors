@@ -1,3 +1,4 @@
+import { open } from './rain-plan.js';
 import { heaven } from './heaven.js';
 import { LAYER } from './critters.js';
 import { tideMesh, swell, impact } from './surf.js';
@@ -49,10 +50,27 @@ export function moonPane(m) {
   };
   return m;
 }
+// 塔頂天坑的光。三個形態各有一套，由 crater-scene.js 慢慢換過去，這裡存現在的樣子。
+// power、tone 是風暴眼漏下來的天光，over、under、fill 是上下兩側的散光，air 是光束的濃度和可見距離，dust 是揚塵多亮，belly 是地面映上來的光。
+export const pitDay = {
+  power: 5.4,
+  tone: new T.Color(0xe3e8ee),
+  over: new T.Color(0xb6c0ca),
+  under: new T.Color(0x4a4540),
+  fill: 0.3,
+  env: 0.19,
+  mist: new T.Color(0x465260),
+  thick: 0.0036,
+  air: [0, 90, 0],
+  dust: new T.Color(0.36, 0.4, 0.47),
+  belly: new T.Color(0, 0, 0),
+};
 export const vertexShader = `varying vec3 world;
 void main(){world=(modelMatrix*vec4(position,1.)).xyz;
 gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
+// 天有多陰，海面照著變灰。
+export const gloom = { value: 0 };
 export function climate(scene, renderer, camera) {
   const light = new T.DirectionalLight(),
     hemi = new T.HemisphereLight();
@@ -123,9 +141,9 @@ export function climate(scene, renderer, camera) {
     geo,
     underMoon({
       side: T.DoubleSide,
-      uniforms: { time, dusk, closeSea },
+      uniforms: { time, dusk, closeSea, gloom },
       vertexShader: swell,
-      fragmentShader: `varying vec3 world,oceanGradient;uniform float time,dusk,closeSea;
+      fragmentShader: `varying vec3 world,oceanGradient;uniform float time,dusk,closeSea,gloom;
   ${impact}
   ${noise}
   void main(){
@@ -238,6 +256,8 @@ export function climate(scene, renderer, camera) {
      col=mix(col,mix(offing,ember,dusk),farSea);
     }
     col*=mix(vec3(1.),vec3(1.15,.68,.60),dusk*(1.-.8*closeSea));
+    // 陰天的海是鉛灰色的，浪頭也不那麼白。
+    if(gloom>0.)col=mix(col,mix(col,vec3(dot(col,vec3(.24,.66,.1)))*vec3(.82,.97,1.05),.62)*mix(.62,.8,dusk),gloom);
     gl_FragColor=vec4(col,1.);
   }`,
     }),
@@ -288,7 +308,8 @@ export function climate(scene, renderer, camera) {
     light.position.copy(light.target.position).addScaledVector(toward, 200);
   }
   // 每個地方先回到這套底色，再各自調整。hour：0 白天，1 日暮，2 夜晚。
-  let hour = 0;
+  let hour = 0,
+    high = false;
   const mist = new T.Color();
   function base() {
     const evening = hour > 0;
@@ -303,8 +324,9 @@ export function climate(scene, renderer, camera) {
       scene.fog.density = 0.00039;
     }
   }
-  function set(next, atlas) {
+  function set(next, atlas, noon = false) {
     hour = Number(next);
+    high = noon && hour === 0;
     dusk.value = +(hour > 0);
     moonlit.value = +(hour === 2);
     mist.set(hour ? 0xda957a : 0xcde0ed);
@@ -332,10 +354,25 @@ export function climate(scene, renderer, camera) {
       '#include <project_vertex>\n gl_Position.z=gl_Position.w*.99999;',
     );
   };
+  // 木境霧濃，樹卻不是每個方向都有。樹幹之間補一圈霧，才不會露出一條條發亮的天空，往上漸漸淡掉。
+  const drift = new T.CylinderGeometry(1, 1, 1.3, 32, 10, true).translate(0, 0.45, 0),
+    rise = drift.attributes.position;
+  drift.setAttribute('color', new T.Float32BufferAttribute(Array.from({ length: rise.count }, (_, i) => [1, 1, 1, 1 - T.MathUtils.smoothstep(rise.getY(i), 0.3, 1.1)]).flat(), 4));
+  const veil = mesh(scene, drift, new T.MeshBasicMaterial({ fog: false, transparent: true, depthWrite: false, vertexColors: true, side: T.BackSide }));
+  veil.frustumCulled = false;
+  veil.renderOrder = -1;
+  veil.visible = false;
+  veil.material.onBeforeCompile = brim.material.onBeforeCompile;
+  veil.onBeforeRender = () => {
+    if (!scene.fog) return;
+    veil.material.color.copy(scene.fog.color);
+    veil.material.opacity = T.MathUtils.smoothstep(scene.fog.density, 0.004, 0.0095);
+  };
   function follow(id, moving, eye) {
-    const L = sky.advance(id, hour, moving);
+    const L = sky.advance(id, hour, moving, high, open(id) ? weather.cloud : 0);
     // 遠景要化進天邊。森林、火境和土境的霧是當地的，只略微偏向天色。
-    if (scene.fog) scene.fog.color.lerp(L.fogColor, hour === 2 ? 0.92 : /^[FW]0[345]$|^T/.test(id) ? 0.2 : 0.7);
+    // 天坑被風暴蓋住，霧色由 pitDay 決定，不摻外面的天色。
+    if (scene.fog && !/^T0[23]$/.test(id)) scene.fog.color.lerp(L.fogColor, hour === 2 ? 0.92 : /^[FW]0[345]$|^T/.test(id) ? 0.2 : 0.7);
     sunAt.value.copy(L.sunDir);
     // 地形盡頭以下原本會露出塔外的天。人在內側時補一圈霧色的地，走近外緣就收起。
     brim.visible = id[0] !== 'M' && id !== 'E01' && Math.hypot(eye.x, eye.z) < R - 260;
@@ -359,6 +396,45 @@ export function climate(scene, renderer, camera) {
     hemi.groundColor.set(0x3a3f5c);
     hemi.intensity *= 0.62;
     scene.environmentIntensity *= 0.55;
+  }
+  // 起雲：直射的光變弱變冷，影子淡下去，天光補上來。下雨時遠處多一層水氣。
+  let weather = { cloud: 0, rain: 0 };
+  const dull = [0xd3dce6, 0xb9b3c4, 0x8ea4d6].map((c) => new T.Color(c)),
+    damp = [0xa9b6c1, 0x7d7788, 0x1b2438].map((c) => new T.Color(c));
+  function cloudy(id) {
+    const { cloud: k, rain } = weather;
+    gloom.value = open(id) ? k : 0;
+    if (!gloom.value) return;
+    light.color.lerp(dull[hour], 0.75 * k);
+    light.intensity *= 1 - (hour === 2 ? 0.3 : 0.76) * k;
+    hemi.color.lerp(dull[hour], 0.6 * k);
+    hemi.groundColor.lerp(dull[hour], 0.35 * k);
+    hemi.intensity *= 1 + (hour === 2 ? 0.18 : -0.08) * k;
+    scene.environmentIntensity *= 1 - 0.24 * k;
+    if (!scene.fog) return;
+    scene.fog.color.lerp(damp[hour], 0.45 * k);
+    scene.fog.density += 0.0024 * rain;
+  }
+  // 正午：太陽升到頭頂附近，影子縮短，光更白更亮，天光也跟著強。塔裡和有自己天色的木、火、土三境照舊。
+  const white = new T.Color(0xfffcf4),
+    zenith = new T.Vector3();
+  function overhead(id) {
+    if (!high || /^T|^[FW]0[345]$/.test(id)) return;
+    zenith.copy(light.position).sub(light.target.position);
+    const reach = zenith.length(),
+      flat = Math.hypot(zenith.x, zenith.z) || 1,
+      // 往正南的方向靠一點，仰角七十度。
+      x = zenith.x / flat,
+      z = zenith.z / flat + 0.9,
+      k = 0.342 / Math.hypot(x, z);
+    zenith.set(x * k, 0.94, z * k).multiplyScalar(reach);
+    light.position.copy(light.target.position).add(zenith);
+    light.color.lerp(white, 0.8);
+    light.intensity *= 1.1;
+    hemi.color.lerp(white, 0.35);
+    hemi.intensity *= 1.12;
+    scene.environmentIntensity *= 1.06;
+    if (scene.fog) scene.fog.density *= 0.85;
   }
   function aim(p, id) {
       const habitat = id.startsWith('W');
@@ -432,62 +508,79 @@ export function climate(scene, renderer, camera) {
       }
       if (id === 'T02' || id === 'T03') {
         const up = new T.Vector3(0, 1, 0);
-        light.target.position.set(0, 340, -tower).applyAxisAngle(up, -step);
+        // 風暴眼漏下來的天光，偏冷，從冰崖上方斜照進坑裡。
+        const low = !!dusk.value;
+        light.target.position.set(0, 284, -tower).applyAxisAngle(up, -step);
         light.position
           .copy(light.target.position)
-          .add(new T.Vector3(-153, 105, -39).applyAxisAngle(up, -step));
-        light.intensity = dusk.value ? 1.83 : 2.74;
-        light.color.set(dusk.value ? 0xffa454 : 0xffdfab);
-        hemi.intensity = 0.84;
-        scene.environmentIntensity = 0.56;
-        if (scene.fog) scene.fog.density = 0.002;
-        return;
-      }
-      if (id === 'T01' || id === 'S06') {
-        const inner = id === 'T01',
-          warm = !!dusk.value;
-        const up = new T.Vector3(0, 1, 0);
-        light.target.position
-          .set(0, inner ? 45 : 4, inner ? -tower : -gate + 66)
-          .applyAxisAngle(up, -step);
-        const ray = inner ? new T.Vector3(-76, 135, 173) : new T.Vector3(67, 76, -211);
-        light.position.copy(light.target.position).add(ray.applyAxisAngle(up, -step));
-        light.color.set(inner ? 0xffcb89 : warm ? 0xffb567 : 0xffe4b7);
-        light.intensity = inner ? 2.72 : warm ? 4.31 : 3.85;
-        hemi.color.set(inner ? 0xa2b0d1 : warm ? 0xb5c1fe : 0xe1efff);
-        hemi.groundColor.set(inner ? 0x806454 : warm ? 0xc09482 : 0xb79872);
-        hemi.intensity = inner ? 0.67 : warm ? 0.98 : 1.3;
-        scene.environmentIntensity = inner ? 0.32 : warm ? 0.54 : 0.76;
+          .add(new T.Vector3(-60, 100, -92).applyAxisAngle(up, -step));
+        light.intensity = pitDay.power * (low ? 0.74 : 1);
+        light.color.copy(pitDay.tone);
+        hemi.color.copy(pitDay.over);
+        // 日暮時天光偏暖。
+        if (low) (light.color.lerp(mist.set(0xe9b48e), 0.4), hemi.color.lerp(mist.set(0x8d7f92), 0.5));
+        hemi.groundColor.copy(pitDay.under);
+        hemi.intensity = pitDay.fill;
+        scene.environmentIntensity = pitDay.env;
         if (scene.fog) {
-          scene.fog.color.set(inner ? 0x302931 : warm ? 0xe3a493 : 0xcadfeb);
-          scene.fog.density = inner ? 0.00195 : 0.00085;
+          scene.fog.color.copy(pitDay.mist);
+          scene.fog.density = pitDay.thick;
         }
         return;
       }
-      if (['C02', 'S02', 'S04'].includes(id)) {
-        const timber = id === 'C02',
-          far = id === 'S04',
+      if (id === 'T04') {
+        // 塔裡：高窗斜照下來的光，越往上越亮，底下靠壁燈。
+        const high = Math.min(1, Math.max(0, p.y / 330)),
+          low = dusk.value;
+        light.target.position.copy(p);
+        light.position.copy(p).add(new T.Vector3(-88, 170, 96).applyAxisAngle(new T.Vector3(0, 1, 0), -step));
+        light.color.set(low ? 0xffa763 : 0xffd9a4);
+        light.intensity = (low ? 1.7 : 2.5) + 0.7 * high;
+        hemi.color.set(0x9fb2dd);
+        hemi.groundColor.set(0x8a6748);
+        hemi.intensity = 0.6 + 0.25 * high;
+        scene.environmentIntensity = 0.34 + 0.14 * high;
+        if (scene.fog) {
+          scene.fog.color.set(0x4a3f3d).lerp(new T.Color(0x8d8078), high);
+          scene.fog.density = 0.0052;
+        }
+        return;
+      }
+      if (id === 'T01') {
+        const up = new T.Vector3(0, 1, 0);
+        light.target.position.set(0, 45, -tower).applyAxisAngle(up, -step);
+        light.position.copy(light.target.position).add(new T.Vector3(-76, 135, 173).applyAxisAngle(up, -step));
+        light.color.set(0xffcb89);
+        light.intensity = 2.72;
+        hemi.color.set(0xa2b0d1);
+        hemi.groundColor.set(0x806454);
+        hemi.intensity = 0.67;
+        scene.environmentIntensity = 0.32;
+        if (scene.fog) {
+          scene.fog.color.set(0x302931);
+          scene.fog.density = 0.00195;
+        }
+        return;
+      }
+      if (id === 'S02' || id === 'S04') {
+        const far = id === 'S04',
           twilight = dusk.value > 0;
-        const offset = timber ? step * 2 : step;
-        if (scene.fog) scene.fog.density = timber ? 0.0043 : far ? 0.00095 : 0.00067;
+        if (scene.fog) scene.fog.density = far ? 0.00095 : 0.00067;
         light.color.set(twilight ? 0xffb561 : 0xffe7c4);
-        light.intensity = twilight ? 4.26 : timber ? 3.91 : 4.15;
+        light.intensity = twilight ? 4.26 : 4.15;
         hemi.color.set(twilight ? 0xadc1fa : 0xd6e9ff);
         hemi.groundColor.set(twilight ? 0xa87466 : 0xd5b28d);
         hemi.intensity = twilight ? 0.83 : 1.29;
         scene.environmentIntensity = twilight ? 0.49 : 0.75;
-        const at = far
-          ? new T.Vector3(0, 171, -tower)
-          : new T.Vector3(0, 0, timber ? -gate + 18 : -gate - 6);
-        light.target.position.copy(at.applyAxisAngle(new T.Vector3(0, 1, 0), -offset));
-        const dir = twilight
-          ? new T.Vector3(-1, 0.21, 0.31)
-          : new T.Vector3(timber ? 1.16 : 1, timber ? 1.38 : 0.92, timber ? 0.63 : 0.45);
+        const up = new T.Vector3(0, 1, 0),
+          at = far ? new T.Vector3(0, 171, -tower) : new T.Vector3(0, 0, -gate - 6),
+          dir = twilight ? new T.Vector3(-1, 0.21, 0.31) : new T.Vector3(1, 0.92, 0.45);
+        light.target.position.copy(at.applyAxisAngle(up, -step));
         light.position.copy(light.target.position).add(
           dir
             .normalize()
             .multiplyScalar(far ? 780 : 165)
-            .applyAxisAngle(new T.Vector3(0, 1, 0), -offset),
+            .applyAxisAngle(up, -step),
         );
         return;
       }
@@ -543,13 +636,22 @@ export function climate(scene, renderer, camera) {
       }
       base();
       aim(p, id);
+      overhead(place);
       follow(place, moving, p);
+      cloudy(place);
       // 木境的濃霧是為林間入口調的。自己走過去時多半從林外看，照用會吞掉整片樹林。
       if (roamed && scene.fog) scene.fog.density = Math.min(scene.fog.density, 0.0105);
+      veil.visible = !!scene.fog && /^[FW]03$/.test(place);
+      veil.position.copy(p);
+      veil.scale.setScalar(900);
       if (eased < 1) blend(Math.min(1, (performance.now() - started) / 1800));
       remember();
       return eased < 1;
     },
     sun: light,
+    // 目前的雲量和雨勢，由 rain.js 給。
+    set weather(v) {
+      weather = v;
+    },
   };
 }

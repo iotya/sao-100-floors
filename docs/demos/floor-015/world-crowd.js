@@ -5,18 +5,26 @@ import * as THREE from 'three';
 import { routeFrom, fit, createTownCrowd } from '../../shared/town-life/index.js';
 import { getFloor15WalkableHeight, getFloor15ModelLoader } from './world-assets.js';
 import { PRIO, NERYS_RADIUS, FLOOR_SEP_Y, createSeededRng } from './npc-walk.js';
+import { followStep } from './crowd-follow.js';
+import { dressCrowd, castWalk } from './crowd-cloth.js';
+import { townWalks } from './town-plan.js';
+import { wardWalks } from './town-wards.js';
 
 const BODY = new URL('../floor-024/', import.meta.url);
 const body = (name, more) => ({ name, url: new URL(`${name}.glb`, BODY).href, ...more });
-const TOWN = { x: -82, z: 0, r: 78, y: 26 };
+const TOWN = { x: 0, z: 0, r: 328, y: 17 };
 // Scene [x, z] along wide open streets clear of stalls, houses, lanterns, and standing core NPCs (including Nerys at -86.5, 19.5)
 const STREETS = [
   { id: 'gate-loop', points: [[-92, -13.5], [-76, -13.5], [-76, 8.2], [-92, 8.2]], loop: true, weight: 50, dense: true },
   { id: 'south-loop', points: [[-82.0, 12.5], [-71.0, 12.5], [-71.0, 29.0], [-65.5, 29.0], [-65.5, 11.5], [-76.0, 11.5]], loop: true, weight: 40 },
-  { id: 'north-lane', points: [[-75.5, -15.0], [-69.0, -16.5], [-69.0, -32.0], [-104.0, -32.0]], weight: 35 }
+  { id: 'north-lane', points: [[-75.5, -15.0], [-69.0, -16.5], [-69.0, -32.0], [-104.0, -32.0]], weight: 35 },
+  ...townWalks, ...wardWalks
 ];
-// [light cloth, dark cloth]: salt-washed linen, oilskin and wool
-const OUTFITS = [['D9D0BC', '3C4A58'], ['C9B28F', '4A3B2E'], ['B9C4C6', '2F3D46'], ['D8C6A8', '5A4632'], ['A9B5A0', '37433A'], ['CDB9A6', '6A3E36'], ['BFC7D0', '3A3F55']];
+// Women and men take turns, so the two bodies of the phone fit the same places in the list.
+const BODIES = [body('folk_matron', { female: true }), body('folk_porter'), body('folk_flower', { female: true }), body('folk_merchant'), body('folk_kid_girl_low', { neck: 0.78, kid: true, female: true }), body('folk_elder_man_low', { elder: true }), body('folk_herbalist', { female: true }), body('folk_fisher')];
+const PHONE = [body('crowd_f1', { female: true }), body('crowd_m1')], FRAMES = 12;
+// [linen, dyed cloth]: salt-washed linen; woad, madder, weld, moss, plum, russet and sea green
+const OUTFITS = [['D9D0BC', '3E5A78'], ['C9B28F', '8A4238'], ['B9C4C6', '7C6A38'], ['D8C6A8', '56683E'], ['A9B5A0', '5E4662'], ['CDB9A6', '86583A'], ['BFC7D0', '33625E']];
 
 export function createBrineholdCrowd(engine) {
   const standingCoreClear = (x, z, rad = 0.50) => {
@@ -47,21 +55,24 @@ export function createBrineholdCrowd(engine) {
     return Math.hypot(c.x - x, c.z - z) < 0.06;
   };
   const routes = STREETS.map((s) => routeFrom([], { ...s, points: s.points.map(([x, z]) => [x, -z]) }));
-  for (const r of routes) fit(r, free, 1.8);
+  for (const r of routes) {
+    fit(r, free, 1.8);
+    // One tight spot makes a whole street a single line, where people who meet block each other for good. Keep room for two
+    // lanes; the body checks every step against the walls, so it narrows down by itself at the tight spot.
+    r.limit = Math.max(r.limit, 0.55);
+  }
   const small = matchMedia('(pointer: coarse)').matches;
   const rng = createSeededRng(15028);
   let here = false;
   const town = createTownCrowd({
     scene: engine.scene, routes,
-    models: {
-      laptop: [body('crowd_f1'), body('crowd_m1'), body('crowd_f2'), body('crowd_m2'), body('folk_kid_girl_low', { neck: 0.78, kid: true }), body('folk_elder_man_low')],
-      phone: [body('crowd_f1'), body('crowd_m1')]
-    },
+    models: { laptop: BODIES, phone: PHONE },
+    frames: FRAMES, shader: dressCrowd,
     load: (url) => getFloor15ModelLoader().loadAsync(url),
     ground: (x, z, last) => getFloor15WalkableHeight(x, z, (last || 32) + 0.6),
     quality: () => (small || engine.qualityMode === 'fast' ? 'phone' : 'laptop'),
     caps: { laptop: 16, phone: 7 }, pool: 16,
-    outfits: OUTFITS,
+    outfits: OUTFITS, hair: ['1E1814', '3B2A1E', '6A3F22', '8C4A2A', '8A6A42'],
     rng,
     walk: { pairs: 0, room: 1.9, meander: 0.25 },
     shown: () => here,
@@ -101,20 +112,43 @@ export function createBrineholdCrowd(engine) {
   const _others = [];
   const _drawnMembers = [];
   const _listAll = [];
+  const _crowdNeighbors = [];
+  const _castersBuf = [];
   const _prevActiveIds = new Set();
   const _curActiveIds = new Set();
   const _spot = new THREE.Object3D();
-  const _binCounts = new Int32Array(6);
-  const _steerAngles = [0, 0.55, -0.55, 1.05, -1.05, 1.55, -1.55, 2.25, -2.25];
+  const _binCounts = new Int32Array(BODIES.length);
+
+  // Hoisted zero-closure clearance predicate for followStep
+  let _clrIdx = -1, _clrRad = 0.35, _clrWy0 = 32;
+  function _isClear(cx, cz, fromX, fromZ) {
+    for (let j = 0; j < _drawnMembers.length; j++) {
+      if (j === _clrIdx) continue;
+      const o = _drawnMembers[j];
+      const ox = o._wx, oz = o._wz;
+      const minD = _clrRad + (o.kid ? 0.25 : 0.35) + 0.05;
+      const d2 = (cx - ox) * (cx - ox) + (cz - oz) * (cz - oz);
+      if (d2 < minD * minD && !(d2 > (fromX - ox) * (fromX - ox) + (fromZ - oz) * (fromZ - oz) + 1e-9)) return false;
+    }
+    for (let j = 0; j < _crowdNeighbors.length; j++) {
+      const o = _crowdNeighbors[j];
+      if (o.group === 'town') continue;
+      const ox = o.x, oz = o.z;
+      const minD = _clrRad + o.r + 0.05;
+      const d2 = (cx - ox) * (cx - ox) + (cz - oz) * (cz - oz);
+      if (d2 < minD * minD && !(d2 > (fromX - ox) * (fromX - ox) + (fromZ - oz) * (fromZ - oz) + 1e-9)) return false;
+    }
+    return staticFree(cx, cz);
+  }
 
   const describe = (m) => {
-    const k = m.kind % (small ? 2 : 6);
+    const list = small ? PHONE : BODIES, b = list[m.kind % list.length];
     return {
       index: m.index,
       kind: m.kind,
       kid: !!m.kid,
-      elder: !small && k === 5,
-      female: k === 0 || k === 2 || !!m.kid,
+      elder: !!b.elder,
+      female: !!b.female || !!m.kid,
       x: m._wx ?? m.x,
       y: m.h ?? 32,
       z: m._wz ?? -m.y
@@ -134,10 +168,7 @@ export function createBrineholdCrowd(engine) {
     const phone = small || engine.qualityMode === 'fast';
     const far = phone ? 32 : 50;
     const cap = phone ? 7 : 16;
-    const modelNames = phone
-      ? ['crowd_f1', 'crowd_m1']
-      : ['crowd_f1', 'crowd_m1', 'crowd_f2', 'crowd_m2', 'folk_kid_girl_low', 'folk_elder_man_low'];
-    const maxStep = Math.min(0.22, Math.max(0.08, dt * 1.9));
+    const bodies = phone ? PHONE : BODIES;
 
     // Match the exact `cap` nearest drawn members selected by createTownCrowd
     _drawnMembers.length = 0;
@@ -158,20 +189,15 @@ export function createBrineholdCrowd(engine) {
       _drawnMembers.length = cap;
     }
 
-    // Snapshot previous world positions before per-member resolution so j < i and j > i both stay clear
+    // S28 keeps its own route position in m.x / m.y (never written here); the body that is drawn walks after it.
     for (let i = 0; i < _drawnMembers.length; i++) {
       const m = _drawnMembers[i];
-      m._rawX = m.x;
-      m._rawZ = -m.y;
-      if (!m._drawnPrev || !Number.isFinite(m._wx) || !Number.isFinite(m._wz)) {
-        m._px = m._rawX;
-        m._pz = m._rawZ;
-        m._wx = m._rawX;
-        m._wz = m._rawZ;
-        m._yieldT = 0;
-      } else {
-        m._px = m._wx;
-        m._pz = m._wz;
+      const rawX = m.x, rawZ = -m.y;
+      // Newly picked, or put on another street by S28: appear there instead of running across the town
+      m._fresh = !m._drawnPrev || !Number.isFinite(m._wx) || Math.hypot(rawX - m._wx, rawZ - m._wz) > 5;
+      if (m._fresh) {
+        m._wx = rawX; m._wz = rawZ; m._vx = 0; m._vz = 0;
+        m._yaw = m.yaw; m._step = m.cycle ?? 0; m._grow = 0; m._waitT = 0; m._turnT = 0; m._side = 0; m._sideT = 0;
       }
     }
 
@@ -181,178 +207,71 @@ export function createBrineholdCrowd(engine) {
 
     for (let i = 0; i < _drawnMembers.length; i++) {
       const m = _drawnMembers[i];
-      const bin = m.kind % modelNames.length;
+      const bin = m.kind % bodies.length;
       const instIdx = _binCounts[bin]++;
       const rad = m.kid ? 0.25 : 0.35;
       const wy0 = m.h ?? 32;
 
-      const conflicts = (cx, cz, pad = 0.06) => {
-        if (!staticFree(cx, cz)) return true;
-        for (let j = 0; j < _drawnMembers.length; j++) {
-          if (j === i) continue;
-          const o = _drawnMembers[j];
-          const ox = j < i ? o._wx : o._px;
-          const oz = j < i ? o._wz : o._pz;
-          const minD = rad + (o.kid ? 0.25 : 0.35) + pad;
-          const dx = cx - ox, dz = cz - oz;
-          if (dx * dx + dz * dz < minD * minD) return true;
-        }
-        if (reg) {
-          const rList = reg.list;
-          for (let j = 0; j < rList.length; j++) {
-            const o = rList[j];
-            if (!o.active || o.group === 'town') continue;
-            if (Math.abs(o.y - wy0) > FLOOR_SEP_Y) continue;
-            const minD = rad + o.r + pad;
-            const dx = cx - o.x, dz = cz - o.z;
-            if (dx * dx + dz * dz < minD * minD) return true;
-          }
-        }
-        return false;
-      };
+      _clrIdx = i;
+      _clrRad = rad;
+      _clrWy0 = wy0;
+      if (reg) reg.queryNeighbors(m._wx, wy0, m._wz, 3.0, null, _crowdNeighbors);
+      else _crowdNeighbors.length = 0;
 
-      const prevX = m._px;
-      const prevZ = m._pz;
-      let tx = m._rawX;
-      let tz = m._rawZ;
-      let wx = prevX;
-      let wz = prevZ;
-      let blocked = false;
-
-      if (!m._drawnPrev) {
-        // First visible frame: if raw spawn spot is crowded, find a nearby clear spot immediately
-        if (!conflicts(tx, tz, 0.06)) {
-          wx = tx; wz = tz;
-        } else {
-          let found = false;
-          for (let rStep = 0.35; rStep <= 1.8 && !found; rStep += 0.35) {
-            for (let k = 0; k < 8; k++) {
-              const a = m.yaw + (k * Math.PI) / 4;
-              const cx = tx + Math.sin(a) * rStep;
-              const cz = tz + Math.cos(a) * rStep;
-              if (!conflicts(cx, cz, 0.06)) { wx = cx; wz = cz; found = true; break; }
-            }
-          }
-          if (!found) { wx = tx; wz = tz; }
-        }
-      } else {
-        // Smooth physical step from (prevX, prevZ) toward S28 target (tx, tz), capped at <= 0.22m/frame
-        const dx = tx - prevX;
-        const dz = tz - prevZ;
-        const dist = Math.hypot(dx, dz);
-        const step = Math.min(dist, maxStep);
-        const baseYaw = dist > 1e-4 ? Math.atan2(dx, dz) : m.yaw;
-
-        if (step <= 1e-4 && !conflicts(prevX, prevZ, 0.04)) {
-          wx = prevX; wz = prevZ;
-        } else {
-          let placed = false;
-          // Try direct step and right/left steered angles (full step then half step)
-          for (let scale = 1.0; scale >= 0.49 && !placed; scale -= 0.5) {
-            const dTry = Math.max(0.04, step * scale);
-            for (let ai = 0; ai < _steerAngles.length; ai++) {
-              const a = baseYaw + _steerAngles[ai];
-              const cx = prevX + Math.sin(a) * dTry;
-              const cz = prevZ + Math.cos(a) * dTry;
-              if (!conflicts(cx, cz, 0.05)) {
-                wx = cx; wz = cz; placed = true;
-                if (ai > 0) blocked = true;
-                break;
-              }
-            }
-          }
-          if (!placed) {
-            blocked = true;
-            if (!conflicts(prevX, prevZ, 0.03)) {
-              wx = prevX; wz = prevZ;
-            } else {
-              // Gentle separation push strictly <= 0.22m so never overlaps AND never teleports
-              let px = 0, pz = 0;
-              for (let j = 0; j < _drawnMembers.length; j++) {
-                if (j === i) continue;
-                const o = _drawnMembers[j];
-                const ox = j < i ? o._wx : o._px;
-                const oz = j < i ? o._wz : o._pz;
-                const minD = rad + (o.kid ? 0.25 : 0.35) + 0.08;
-                const ex = prevX - ox, ez = prevZ - oz, ed = Math.hypot(ex, ez);
-                if (ed < minD) {
-                  const push = minD - ed;
-                  px += (ed > 1e-4 ? ex / ed : Math.cos(i * 1.9)) * push;
-                  pz += (ed > 1e-4 ? ez / ed : Math.sin(i * 1.9)) * push;
-                }
-              }
-              if (reg) {
-                const rList = reg.list;
-                for (let j = 0; j < rList.length; j++) {
-                  const o = rList[j];
-                  if (!o.active || o.group === 'town' || Math.abs(o.y - wy0) > FLOOR_SEP_Y) continue;
-                  const minD = rad + o.r + 0.08;
-                  const ex = prevX - o.x, ez = prevZ - o.z, ed = Math.hypot(ex, ez);
-                  if (ed < minD) {
-                    const push = minD - ed;
-                    px += (ed > 1e-4 ? ex / ed : 1) * push;
-                    pz += (ed > 1e-4 ? ez / ed : 0) * push;
-                  }
-                }
-              }
-              const pl = Math.hypot(px, pz);
-              if (pl > 1e-4) {
-                const capPush = Math.min(0.22, pl);
-                const nx = prevX + (px / pl) * capPush;
-                const nz = prevZ + (pz / pl) * capPush;
-                if (staticFree(nx, nz)) { wx = nx; wz = nz; }
-              }
-            }
+      const rawX = m.x, rawZ = -m.y;
+      if (m._fresh && !_isClear(rawX, rawZ, NaN, NaN)) {
+        // First visible frame on a crowded spot: take the nearest clear one
+        search: for (let r = 0.35; r <= 1.8; r += 0.35) {
+          for (let k = 0; k < 8; k++) {
+            const a = m.yaw + (k * Math.PI) / 4, cx = rawX + Math.sin(a) * r, cz = rawZ + Math.cos(a) * r;
+            if (_isClear(cx, cz, NaN, NaN)) { m._wx = cx; m._wz = cz; break search; }
           }
         }
       }
-
-      // Keep S28 spline progress synced when yielding, and break narrow-lane deadlocks promptly
-      const drift = Math.hypot(wx - m._rawX, wz - m._rawZ);
-      if (blocked || drift > 0.26) {
-        if (m._ps !== undefined) { m.s = m._ps; m.v = 0; }
-        m._yieldT = (m._yieldT || 0) + dt;
-        const lim = m.route?.limit ?? 1.0;
-        if (lim > 0.2) {
-          m.lane = Math.max(-lim, Math.min(lim, m.lane + (i % 2 === 0 ? 1 : -1) * dt * 0.65));
-        }
-        if (m._yieldT > 1.6) {
-          m.dir = -m.dir;
-          m.lane = -m.lane * 0.7;
-          m.s = Math.max(0, Math.min(m.route.length, m.s + m.dir * 0.45));
-          m._yieldT = 0;
-        }
-      } else {
-        m._yieldT = 0;
+      const held = (m._holdT || 0) > 0;
+      if (held) m._holdT -= dt;
+      const prevX = m._wx, prevZ = m._wz;
+      followStep(m, held ? prevX : rawX, held ? prevZ : rawZ, dt, _isClear);
+      let wx = m._wx, wz = m._wz;
+      if (wx === prevX && wz === prevZ && !staticFree(wx, wz)) {
+        // Something pushed into him (or he appeared inside it): slide out at walking speed
+        const out = engine._resolveHorizontalColliders(wx, wz, wy0, 0.34, false);
+        const ox = out.x - wx, oz = out.z - wz, ol = Math.hypot(ox, oz);
+        if (ol > 1e-3) { const k = Math.min(1, (dt * 1.2) / ol); wx += ox * k; wz += oz * k; }
       }
+
+      // S28 waits while he is behind (or talking); after a while in a dead end he turns round, and then keeps to that for some time
+      const behind = Math.hypot(rawX - wx, rawZ - wz);
+      if ((held || behind > 1.1) && m._ps !== undefined && !m._fresh) { m.s = m._ps; m.v = Math.min(m.v, 0.4); }
       m._ps = m.s;
+      m._turnT = Math.max(0, m._turnT - dt);
+      const speed = Math.hypot(m._vx, m._vz);
+      m._waitT = !held && behind > 0.3 && speed < 0.15 ? m._waitT + dt : Math.max(0, m._waitT - dt * 2);
+      if (m._waitT > 1.8 && m._turnT <= 0) {
+        m.dir = -m.dir; m.off = -m.off; m.lane = -m.lane; // same side of the street, the other way
+        m._waitT = 0; m._turnT = 6;
+      }
 
       const wy = getFloor15WalkableHeight(wx, wz, wy0 + 0.6);
       m._wx = wx;
       m._wz = wz;
-      m.x = wx;
-      m.y = -wz;
       m.h = wy;
-      const movedD = Math.hypot(wx - prevX, wz - prevZ);
-      if (m._drawnPrev && movedD > 0.004) {
-        const targetYaw = Math.atan2(wx - prevX, wz - prevZ);
-        let dy = targetYaw - m.yaw;
-        while (dy > Math.PI) dy -= Math.PI * 2;
-        while (dy < -Math.PI) dy += Math.PI * 2;
-        m.yaw += Math.max(-dt * 4.5, Math.min(dt * 4.5, dy));
-      }
+      const aim = held && m.look ? Math.atan2(m.look[0] - wx, -m.look[1] - wz) : speed > 0.2 ? Math.atan2(m._vx, m._vz) : m._yaw;
+      const turn = Math.atan2(Math.sin(aim - m._yaw), Math.cos(aim - m._yaw));
+      m._yaw += Math.max(-dt * 4, Math.min(dt * 4, turn * Math.min(1, dt * 7)));
+      m._step += (dt * speed) / 1.2; // legs follow the ground he really covers
+      m._grow = Math.min(1, m._grow + dt * 2.5);
 
-      if (Math.abs(wx - m._rawX) > 1e-4 || Math.abs(wz - m._rawZ) > 1e-4 || Math.abs(wy - wy0) > 1e-4) {
-        const mesh = town.meshes.get(modelNames[bin]);
-        if (mesh && instIdx < mesh.count) {
-          const edge = Math.min(1, (far - m._dPlayer) / 6);
-          _spot.position.set(wx, wy, wz);
-          _spot.rotation.set(0, m.yaw, 0);
-          _spot.scale.set(1, 0.94 + (m.tint % 0.1) * 1.2, 1).multiplyScalar(Math.max(0.001, m.fade * edge));
-          _spot.updateMatrix();
-          mesh.setMatrixAt(instIdx, _spot.matrix);
-          mesh.instanceMatrix.needsUpdate = true;
-        }
+      const mesh = town.meshes.get(bodies[bin].name);
+      if (mesh && instIdx < mesh.count) {
+        const edge = Math.min(1, (far - m._dPlayer) / 6);
+        _spot.position.set(wx, wy, wz);
+        _spot.rotation.set(0, m._yaw, 0);
+        _spot.scale.set(1, 0.94 + (m.tint % 0.1) * 1.2, 1).multiplyScalar(Math.max(0.001, m.fade * edge * m._grow));
+        _spot.updateMatrix();
+        mesh.setMatrixAt(instIdx, _spot.matrix);
+        mesh.geometry.attributes.cycle.setX(instIdx, m._step);
+        mesh.instanceMatrix.needsUpdate = mesh.geometry.attributes.cycle.needsUpdate = true;
       }
 
       m._drawnPrev = true;
@@ -361,9 +280,9 @@ export function createBrineholdCrowd(engine) {
       _curActiveIds.add(tid);
       if (reg) {
         reg.upsert(tid, {
-          group: 'town', x: wx, y: wy, z: wz, yaw: m.yaw,
+          group: 'town', x: wx, y: wy, z: wz, yaw: m._yaw,
           r: rad, priority: m.kid ? PRIO.CHILD : PRIO.WALKER,
-          moving: movedD > 0.002 || m.mode !== 'stop', active: true
+          moving: speed > 0.1, vx: m._vx, vz: m._vz, active: true
         });
       }
       let slot = _listAll[listLen];
@@ -372,10 +291,10 @@ export function createBrineholdCrowd(engine) {
       slot.x = wx;
       slot.y = wy;
       slot.z = wz;
-      slot.yaw = m.yaw;
+      slot.yaw = m._yaw;
       slot.kid = !!m.kid;
-      slot.moving = movedD > 0.012 && !blocked && m.mode !== 'stop';
-      slot.clip = movedD > 0.012 ? (m.clip || 'Walk') : 'Idle';
+      slot.moving = speed > 0.2;
+      slot.clip = held ? 'Talk' : slot.moving ? 'Walk' : 'Idle';
       listLen++;
     }
     _listAll.length = listLen;
@@ -390,7 +309,10 @@ export function createBrineholdCrowd(engine) {
   }
 
   return {
-    routes,
+    routes, meshes: town.meshes,
+    // S28 builds the current quality's bodies on the first update. Keep
+    // walkers hidden and advance neither the town clock nor their routes.
+    preload() { town.update(engine.playerPos, engine.aincradClock.time.hours, 0); },
     get around() { return here ? town.around() : 0; },
     /** Zero-GC read-only snapshot of currently active drawn Brinehold passers-by (for multi-group avoidance). */
     listAll() {
@@ -402,10 +324,10 @@ export function createBrineholdCrowd(engine) {
       for (let i = 0; i < _drawnMembers.length; i++) {
         const m = _drawnMembers[i];
         if (m.fade < 0.03) continue;
-        const z = -m.y;
+        const x = m._wx, z = m._wz;
         const y = m.h ?? 32;
         if (Math.abs(y - pos.y) > 2.4) continue;
-        const d = Math.hypot(m.x - pos.x, z - pos.z);
+        const d = Math.hypot(x - pos.x, z - pos.z);
         if (d <= maxDist) hits.push({ ...describe(m), dist: d });
       }
       hits.sort((a, b) => a.dist - b.dist);
@@ -415,8 +337,7 @@ export function createBrineholdCrowd(engine) {
     hold(index, pos) {
       const m = town.crowd.members[index];
       if (!m) return;
-      if (m.mode !== 'stop') { m.mode = 'stop'; m.rest = m.yaw; }
-      m.clip = 'Talk'; m.timer = 0.6; m.look = [pos.x, -pos.z];
+      m._holdT = 0.6; m.look = [pos.x, -pos.z];
     },
     byIndex(index) {
       const m = town.crowd.members[index];
@@ -432,15 +353,24 @@ export function createBrineholdCrowd(engine) {
         }
       }
       if (near && dt > 0) {
+        for (const m of town.crowd.members) m.lane = -Math.abs(m.lane); // everybody keeps to the right
         const others = engine.npcRegistry
           ? engine.npcRegistry.fillS28Others(_others, 'town', p.x, p.z, 70)
           : null;
         town.update(p, engine.aincradClock.time.hours, dt, undefined, others);
         syncAndDeconflict(p, dt);
+        for (const mesh of town.meshes.values()) if (!mesh.customDepthMaterial) castWalk(mesh, FRAMES);
       }
+    },
+    /** The drawn bodies, for the live shadows of everyone who moves (zero-GC reused array). */
+    get casters() {
+      _castersBuf.length = 0;
+      if (here) for (const m of town.meshes.values()) _castersBuf.push(m);
+      return _castersBuf;
     },
     dispose() {
       deactivateAllRegistry();
+      for (const mesh of town.meshes.values()) mesh.customDepthMaterial?.dispose();
       town.dispose();
     }
   };
